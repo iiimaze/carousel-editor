@@ -1,0 +1,9 @@
+# 공개하지 않는 것: 앱 화면을 옮긴 페이지와 거기에만 쓰는 그림, 작업 메모
+replica.html
+NOTES-replica.md
+assets/e1-*
+assets/e2-*
+assets/e3-*
+assets/emoji-*.png
+assets/font-*.png
+.DS_Store
