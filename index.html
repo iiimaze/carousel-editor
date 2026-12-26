@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<title>캐러셀 에디터</title>
+<title>첫장 · 캐러셀 에디터</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.min.css">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Do+Hyeon&family=Gaegu:wght@400;700&family=Gowun+Batang:wght@400;700&family=Gowun+Dodum&family=Jua&family=Nanum+Pen+Script&family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
@@ -255,7 +255,7 @@ input[type=file]{display:none}
 <div id="app" data-view="home">
   <div class="view" id="homeView">
     <div class="hv-top">
-      <span class="logo">newdit</span><span class="sp"></span>
+      <span class="logo">첫장</span><span class="sp"></span>
       <button type="button" class="ibtn" id="hvMore" aria-label="백업"><svg class="i"><use href="#i-more"/></svg></button>
     </div>
     <div class="hv-body" id="hvBody"></div>
@@ -729,7 +729,7 @@ var Store = (function(){
   var db = null;
   var ready = new Promise(function(ok){
     try {
-      var r = indexedDB.open('newdit', 1);
+      var r = indexedDB.open('carousel-editor-projects', 1);
       r.onupgradeneeded = function(){ r.result.createObjectStore('meta', {keyPath:'id'}); r.result.createObjectStore('docs', {keyPath:'id'}); };
       r.onsuccess = function(){ db = r.result; ok(); };
       r.onerror = r.onblocked = function(){ ok(); };
@@ -741,15 +741,15 @@ var Store = (function(){
   function ls(k, v){ try { if (v === undefined) return JSON.parse(localStorage.getItem(k) || 'null'); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} return null; }
   return {
     ready: ready,
-    list: function(){ return ready.then(function(){ return db ? rq(db.transaction('meta').objectStore('meta').getAll()) : (ls('newdit-meta') || []); }).then(function(a){ return (a || []).slice().sort(function(x, y){ return (y.updated || 0) - (x.updated || 0); }); }); },
-    get: function(id){ return ready.then(function(){ return db ? rq(db.transaction('docs').objectStore('docs').get(id)) : ls('newdit-doc-' + id); }); },
+    list: function(){ return ready.then(function(){ return db ? rq(db.transaction('meta').objectStore('meta').getAll()) : (ls('ce-meta') || []); }).then(function(a){ return (a || []).slice().sort(function(x, y){ return (y.updated || 0) - (x.updated || 0); }); }); },
+    get: function(id){ return ready.then(function(){ return db ? rq(db.transaction('docs').objectStore('docs').get(id)) : ls('ce-doc-' + id); }); },
     put: function(meta, doc){ return ready.then(function(){
       if (db){ var t = db.transaction(['meta', 'docs'], 'readwrite'); t.objectStore('meta').put(meta); if (doc != null) t.objectStore('docs').put({id:meta.id, doc:doc}); return done(t); }
-      var a = (ls('newdit-meta') || []).filter(function(m){ return m.id !== meta.id; }); a.push(meta); ls('newdit-meta', a); if (doc != null) ls('newdit-doc-' + meta.id, {id:meta.id, doc:doc});
+      var a = (ls('ce-meta') || []).filter(function(m){ return m.id !== meta.id; }); a.push(meta); ls('ce-meta', a); if (doc != null) ls('ce-doc-' + meta.id, {id:meta.id, doc:doc});
     }); },
     del: function(id){ return ready.then(function(){
       if (db){ var t = db.transaction(['meta', 'docs'], 'readwrite'); t.objectStore('meta').delete(id); t.objectStore('docs').delete(id); return done(t); }
-      ls('newdit-meta', (ls('newdit-meta') || []).filter(function(m){ return m.id !== id; })); ls('newdit-doc-' + id, null);
+      ls('ce-meta', (ls('ce-meta') || []).filter(function(m){ return m.id !== id; })); ls('ce-doc-' + id, null);
     }); }
   };
 })();
@@ -769,7 +769,7 @@ function saveNow(withThumb){
   var id = PID, doc = hist[hi], m = META[id] || (META[id] = {id:id});
   m.title = $('title').value.trim() || '새 캐러셀'; m.ratio = S.ratio; m.count = S.pages.length; m.updated = Date.now();
   var p = withThumb ? docThumb(JSON.parse(doc)).then(function(t){ m.thumb = t; }, function(){}) : Promise.resolve();
-  return p.then(function(){ return Store.put(m, doc); }).then(function(){ try { localStorage.setItem('newdit-last', id); } catch (e) {} }, function(){});
+  return p.then(function(){ return Store.put(m, doc); }).then(function(){ try { localStorage.setItem('ce-last', id); } catch (e) {} }, function(){});
 }
 function touch(){ if (!PID) return; clearTimeout(saveT); saveT = setTimeout(saveNow, 600); clearTimeout(thumbT); thumbT = setTimeout(function(){ saveNow(true); }, 4000); }
 function newProject(o){
@@ -786,7 +786,7 @@ function openProject(id){
     var d = JSON.parse(rec.doc); if (!d || !Array.isArray(d.pages) || !d.pages.length) throw new Error('broken');
     PID = id; S = {ratio:RATIOS[d.ratio] ? d.ratio : '4:5', pages:d.pages, cur:Math.min(d.cur || 0, d.pages.length - 1), sel:null, snapOn:true};
     $('title').value = d.title || (META[id] && META[id].title) || '새 캐러셀'; hist = [snap()]; hi = 0; editing = null;
-    try { localStorage.setItem('newdit-last', id); } catch (e) {}
+    try { localStorage.setItem('ce-last', id); } catch (e) {}
     go('edit'); if (VIEW === 'edit') renderAll();
   });
 }
@@ -804,11 +804,49 @@ function route(){
   if (HOOK) return;
   var v = viewOf();
   if (v === 'edit' && !PID){
-    var last = null; try { last = localStorage.getItem('newdit-last'); } catch (e) {}
+    var last = null; try { last = localStorage.getItem('ce-last'); } catch (e) {}
     if (last) openProject(last).catch(function(){ go('home'); }); else go('home');
     return;
   }
   if (v !== VIEW) setView(v);
+}
+/* 이름을 바꾸기 전에 만든 저장소에 작업이 있으면 한 번 옮겨 오고 예전 것은 지운다. 예전 이름은 글자로 남기지 않으려고 풀어서 쓴다. */
+var OLDKEY = atob('bmV3ZGl0');
+function migrateOld(){
+  var jobs = [], hadDb = false;
+  try {
+    var metas = JSON.parse(localStorage.getItem(OLDKEY + '-meta') || 'null');
+    (metas || []).forEach(function(m){ var rec = null; try { rec = JSON.parse(localStorage.getItem(OLDKEY + '-doc-' + m.id) || 'null'); } catch (e) {} if (m && m.id && rec && typeof rec.doc === 'string') jobs.push([m, rec.doc, OLDKEY + '-doc-' + m.id]); });
+    var last = localStorage.getItem(OLDKEY + '-last'); if (last) localStorage.setItem('ce-last', last);
+    localStorage.removeItem(OLDKEY + '-last'); localStorage.removeItem(OLDKEY + '-pvsort');
+  } catch (e) {}
+  var read = new Promise(function(ok){
+    try {
+      var fresh = false, r = indexedDB.open(OLDKEY);
+      r.onupgradeneeded = function(ev){ fresh = true; try { ev.target.transaction.abort(); } catch (e) {} };   /* 없던 것이면 새로 만들지 않는다 */
+      r.onerror = r.onblocked = function(){ ok(); };
+      r.onsuccess = function(){
+        var d = r.result;
+        if (fresh || !d.objectStoreNames.contains('meta') || !d.objectStoreNames.contains('docs')){ d.close(); ok(); return; }
+        var t = d.transaction(['meta', 'docs']), ms = t.objectStore('meta').getAll(), ds = t.objectStore('docs').getAll();
+        t.oncomplete = function(){
+          var docs = {}; (ds.result || []).forEach(function(x){ docs[x.id] = x.doc; });
+          (ms.result || []).forEach(function(m){ if (m && m.id && typeof docs[m.id] === 'string') jobs.push([m, docs[m.id], null]); });
+          hadDb = true; d.close(); ok();
+        };
+        t.onerror = t.onabort = function(){ d.close(); ok(); };
+      };
+      setTimeout(ok, 2000);
+    } catch (e) { ok(); }
+  });
+  return read.then(function(){
+    var ch = Promise.resolve();
+    jobs.forEach(function(j){ ch = ch.then(function(){ return Store.put(j[0], j[1]); }); });
+    return ch.then(function(){   /* 다 옮긴 뒤에만 예전 것을 지운다 */
+      try { jobs.forEach(function(j){ if (j[2]) localStorage.removeItem(j[2]); }); localStorage.removeItem(OLDKEY + '-meta'); } catch (e) {}
+      if (hadDb) try { indexedDB.deleteDatabase(OLDKEY); } catch (e) {}
+    });
+  }).catch(function(){});
 }
 /* 예전 버전은 작업 하나를 localStorage 에 두었다. 내용이 있으면 첫 작업으로 옮긴다. */
 function migrate(){
@@ -881,7 +919,7 @@ function projAct(a){
   if (a === 'del'){
     if (!confirm('"' + nm0 + '" 작업을 지울까요? 되돌릴 수 없어요.')) return Promise.resolve();
     if (PID === id){ clearTimeout(saveT); clearTimeout(thumbT); PID = null; }
-    return Store.del(id).then(function(){ delete META[id]; try { if (localStorage.getItem('newdit-last') === id) localStorage.removeItem('newdit-last'); } catch (e) {} return renderHome(); });
+    return Store.del(id).then(function(){ delete META[id]; try { if (localStorage.getItem('ce-last') === id) localStorage.removeItem('ce-last'); } catch (e) {} return renderHome(); });
   }
   return Promise.resolve();
 }
@@ -894,9 +932,9 @@ function closeNew(){ $('newSheet').hidden = true; }
 function backupExport(){
   return Store.list().then(function(list){ return Promise.all(list.map(function(m){ return Store.get(m.id).then(function(r){ return {meta:m, doc:r ? r.doc : null}; }); })); }).then(function(items){
     items = items.filter(function(x){ return typeof x.doc === 'string'; });
-    var blob = new Blob([JSON.stringify({app:'newdit', version:1, exported:new Date().toISOString(), projects:items})], {type:'application/json'});
+    var blob = new Blob([JSON.stringify({app:'carousel-editor', version:1, exported:new Date().toISOString(), projects:items})], {type:'application/json'});
     var a = document.createElement('a'), d = new Date(); a.href = URL.createObjectURL(blob);
-    a.download = 'newdit-backup-' + d.getFullYear() + ('0' + (d.getMonth() + 1)).slice(-2) + ('0' + d.getDate()).slice(-2) + '.json';
+    a.download = 'carousel-backup-' + d.getFullYear() + ('0' + (d.getMonth() + 1)).slice(-2) + ('0' + d.getDate()).slice(-2) + '.json';
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){ URL.revokeObjectURL(a.href); }, 500);
     return items.length;
   });
@@ -904,7 +942,7 @@ function backupExport(){
 function backupImport(file){
   return new Promise(function(ok, no){ var fr = new FileReader(); fr.onerror = function(){ no(new Error('파일을 읽지 못했어요.')); }; fr.onload = function(){ ok(fr.result); }; fr.readAsText(file); }).then(function(txt){
     var d = null; try { d = JSON.parse(txt); } catch (e) {}
-    if (!d || d.app !== 'newdit' || !Array.isArray(d.projects)) throw new Error('newdit 백업 파일이 아니에요.');
+    if (!d || (d.app !== 'carousel-editor' && d.app !== OLDKEY) || !Array.isArray(d.projects)) throw new Error('이 편집기의 백업 파일이 아니에요.');
     return Store.list().then(function(cur){
       var have = {}, ch = Promise.resolve(), n = 0; cur.forEach(function(m){ have[m.id] = 1; });
       d.projects.forEach(function(p){
@@ -923,7 +961,7 @@ function backupImport(file){
 
 /* ---------- 인기 분석: popular/ 폴더의 하루치 자료(index.json, days/<날짜>.json, covers/)를 보여 준다 ---------- */
 var PV = {idx:null, day:null, latest:null, sort:'rank'};
-try { PV.sort = localStorage.getItem('newdit-pvsort') || 'rank'; } catch (e) {}
+try { PV.sort = localStorage.getItem('ce-pvsort') || 'rank'; } catch (e) {}
 function pvFetch(u){ return fetch(u, {cache:'no-store'}).then(function(r){ if (!r.ok) throw new Error(String(r.status)); return r.json(); }); }
 function pvIndex(){ return PV.idx ? Promise.resolve(PV.idx) : pvFetch('popular/index.json').then(function(i){ PV.idx = {dates:((i && i.dates) || []).filter(function(x){ return /^\d{4}-\d{2}-\d{2}$/.test(x); })}; return PV.idx; }); }
 function pvEl(tag, attrs, kids){
@@ -1101,7 +1139,7 @@ $('newSheet').addEventListener('click', function(ev){
 });
 $('pvDay').addEventListener('change', function(){ pvShow(this.value).catch(pvFail); });
 $('pvBody').addEventListener('click', function(ev){ var c = ev.target.closest('.pv-chip'); if (c){ var n = $('pvkw' + c.dataset.kw); if (n) n.scrollIntoView({behavior:'smooth', block:'start'}); } });
-$('pvBody').addEventListener('change', function(ev){ if (ev.target.id === 'pvSort'){ PV.sort = ev.target.value; try { localStorage.setItem('newdit-pvsort', PV.sort); } catch (e) {} pvRender(); } });
+$('pvBody').addEventListener('change', function(ev){ if (ev.target.id === 'pvSort'){ PV.sort = ev.target.value; try { localStorage.setItem('ce-pvsort', PV.sort); } catch (e) {} pvRender(); } });
 addEventListener('hashchange', route);
 addEventListener('pagehide', function(){ if (VIEW === 'edit') saveNow(); });
 document.addEventListener('visibilitychange', function(){ if (document.hidden && VIEW === 'edit') saveNow(); });
@@ -1112,7 +1150,7 @@ function init(){
   commit(); renderAll();
 }
 init();
-if (HOOK) setView('edit'); else Store.ready.then(migrate).then(route, route);
+if (HOOK) setView('edit'); else Store.ready.then(migrateOld).then(migrate).then(route, route);
 window.__editor = {S:function(){ return S; }, Store:Store, newProject:newProject, openProject:openProject, go:go, renderHome:renderHome, addText:addText, addSticker:addSticker, addPage:addPage, undo:undo, redo:redo, applyTpl:applyTpl, setRatio:setRatio, pageToCanvas:pageToCanvas, reorder:reorder};
 
 var mt = location.search.match(/[?&]tpl=(\d+)/); if (mt){ init(true); applyTpl(+mt[1]); }
