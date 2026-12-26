@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <title>캐러셀 에디터</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.min.css">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Do+Hyeon&family=Gaegu:wght@400;700&family=Gowun+Batang:wght@400;700&family=Gowun+Dodum&family=Jua&family=Nanum+Pen+Script&family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
 <style>
 :root{--ink:#222325;--soft:#4f4f52;--mute:#7b7b7e;--line:#ececec;--work:#f5f5f5;--tile:#f7f7f9;--accent:#d81b60;--bar:#f7508a}
@@ -163,7 +164,7 @@ var W = 1080;
 var RATIOS = {'4:5':1350,'1:1':1080,'3:4':1440,'9:16':1920};
 var COLORS = ['#ffffff','#111111','#f7508a','#d81b60','#ff8a3d','#ffd54a','#b6f09c','#34c759','#84cff7','#4682f2','#223869','#ac81ec'];
 var SYS = '-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif';
-var FONTS = [['기본','system'],['노토 산스','Noto Sans KR'],['검은고딕','Black Han Sans'],['주아','Jua'],['도현','Do Hyeon'],['개구','Gaegu'],['나눔손글씨 펜','Nanum Pen Script'],['고운바탕','Gowun Batang'],['고운돋움','Gowun Dodum']];
+var FONTS = [['기본','system'],['프리텐다드','Pretendard'],['노토 산스','Noto Sans KR'],['검은고딕','Black Han Sans'],['주아','Jua'],['도현','Do Hyeon'],['개구','Gaegu'],['나눔손글씨 펜','Nanum Pen Script'],['고운바탕','Gowun Batang'],['고운돋움','Gowun Dodum']];
 var EMOJI = ['❤️','✨','⭐','🎀','🌸','🔥','👍','👀','💡','📌','🏠','☕','🍞','🧸','💸','✅'];
 var STK = window.STICKERS || [];
 var $ = function(id){ return document.getElementById(id); };
@@ -204,11 +205,12 @@ function elNode(e){
   if (e.type === 'text'){
     n = document.createElement('div'); n.className = 'el text'; n.textContent = e.text;
     n.style.fontSize = e.size + 'px'; n.style.color = e.color; n.style.fontWeight = e.weight; n.style.textAlign = e.align; n.style.fontFamily = fontCss(e.font);
-    if (e.box){ n.style.background = e.box; n.style.padding = '.18em .5em'; n.style.borderRadius = '.12em'; }
+    if (e.lh) n.style.lineHeight = e.lh;
+    if (e.box){ var bp = e.bp || [.5, .18]; n.style.background = e.box; n.style.padding = bp[1] + 'em ' + bp[0] + 'em ' + (bp[2] != null ? bp[2] : bp[1]) + 'em'; n.style.borderRadius = (e.br != null ? e.br : .12) + 'em'; if (e.bl) n.style.boxShadow = 'inset 0 0 0 ' + Math.max(2, e.size * .07) + 'px ' + e.bl; }
     if (e.stroke){ n.style.webkitTextStroke = (e.size * 0.08) + 'px ' + e.stroke; n.style.paintOrder = 'stroke fill'; }
     if (e.italic) n.style.fontStyle = 'italic';
   } else if (e.type === 'rect'){
-    n = document.createElement('div'); n.className = 'el rect'; n.style.width = e.w + 'px'; n.style.height = e.h + 'px'; n.style.background = e.fill; n.style.borderRadius = (e.radius || 0) + 'px';
+    n = document.createElement('div'); n.className = 'el rect'; n.style.width = e.w + 'px'; n.style.height = e.h + 'px'; n.style.background = e.fill; n.style.borderRadius = Array.isArray(e.radius) ? e.radius.join('px ') + 'px' : (e.radius || 0) + 'px';
   } else {
     n = document.createElement('img'); n.className = 'el img'; n.src = e.src; n.draggable = false; n.alt = '';
     n.style.width = e.w + 'px'; n.style.height = e.h + 'px';
@@ -282,7 +284,7 @@ function renderPanel(){
     h += '<div class="acts">' + act('bgPhoto','image','사진 고르기') + act('bgClear','x','배경 사진 지우기',false,!page().bg.img) + '</div>';
   } else if (tab === 'tpl'){
     var card = function(t, i){ return '<button type="button" class="tplb" data-tpl="' + i + '">' + (t.img ? '<img src="assets/' + t.img + '" alt="">' : '<img data-th="' + i + '" src="' + (THUMB[i] || BLANK) + '" style="background:' + t.bg + '" alt="">') + t.name + '</button>'; };
-    var cards = TPL.map(card), nv = TPL.filter(function(t){ return t.img; }).length;
+    var cards = TPL.map(card), nv = TPL_VIDEO;
     h += '<p class="hint">영상 속 틀</p><div class="grid4">' + cards.slice(0, nv).join('') + '</div>';
     h += '<p class="hint">스크랩한 표지 틀</p><div class="grid4">' + cards.slice(nv).join('') + '</div>';
     h += '<p class="hint">누르면 지금 페이지가 그 틀로 바뀌고, 글자와 사진은 바꿔 넣으면 됩니다.</p>';
@@ -316,54 +318,58 @@ function readFile(file, max){
     fr.readAsDataURL(file);
   });
 }
-function TX(text, xf, yf, size, color, o){ o = o || {}; return {type:'text',text:text,xf:xf,yf:yf,size:size,color:color,weight:o.weight || 700,align:o.align || 'center',font:o.font || 'system',anchor:o.anchor,box:o.box,stroke:o.stroke,italic:o.italic}; }
+function TX(text, xf, yf, size, color, o){ o = o || {}; return {type:'text',text:text,xf:xf,yf:yf,size:size,color:color,weight:o.weight || 700,align:o.align || 'center',font:o.font || 'system',anchor:o.anchor,box:o.box,stroke:o.stroke,italic:o.italic,lh:o.lh,bp:o.bp,br:o.br,bl:o.bl}; }
 function RC(xf, yf, wf, hf, fill, radius){ return {type:'rect',xf:xf,yf:yf,wf:wf,hf:hf,fill:fill,radius:radius}; }
+/* 1080x1350 원본에서 잰 픽셀 좌표로 쓰는 도우미: TP는 가운데(또는 왼쪽 끝) 좌표, RP는 네 변 */
+function TP(text, x, y, size, color, o){ return TX(text, x / 1080, y / 1350, size, color, o); }
+function RP(x0, y0, x1, y1, fill, radius){ return RC((x0 + x1) / 2160, (y0 + y1) / 2700, (x1 - x0) / 1080, (y1 - y0) / 1350, fill, radius); }
+var PF = 'Pretendard', KAO = '(\u204E\u204D\u0334\u031B\u2083\u204D\u0334\u031B\u204E)';
 var TPL = [
-  {name:'거실 표지', img:'tpl-1.jpg', bg:'#6f6862', shade:true, els:[
-    TX('예쁘지 않아도 할 수 있다 !!!', .71, .45, 24, '#222222', {box:'#ffffff', weight:500}),
-    TX('4만 달성 기념 꿀팁', .07, .575, 27, '#ffffff', {anchor:'l', weight:500}),
-    TX('집이 평범해도 리빙 인스타를\n시작할 수 있을까?', .07, .78, 58, '#ffffff', {anchor:'l', align:'left'})]},
-  {name:'분홍 라벨', img:'tpl-2.jpg', bg:'#d6b3b6', shade:true, els:[
-    TX('작은 문구', .5, .33, 24, '#ffffff', {box:'#1c1c1e', weight:500}),
-    TX('강조할 문구를 입력하세요', .5, .40, 34, '#222222', {box:'#ffffff'}),
-    TX('작은 문구', .5, .47, 24, '#ffffff', {box:'#1c1c1e', weight:500}),
-    TX('부제목을 입력하세요', .07, .72, 27, '#ffffff', {anchor:'l', weight:500}),
-    TX('제목을 입력하세요\n두 줄까지 쓸 수 있어요', .07, .83, 56, '#ffffff', {anchor:'l', align:'left'})]},
-  {name:'가계부 결산', img:'tpl-3.jpg', bg:'#cbb9b4', shade:true, els:[
+  {name:'거실 표지', img:'tpl-1.jpg', bg:'#8c8f86', shade:true, els:[
+    RP(155, 255, 925, 685, '#ffffff', 30),
+    TP('카드 안에 들어갈\n내용을 입력하세요', 540, 470, 34, '#9a9a9a', {weight:500, font:PF}),
+    TP('예쁘지 않아도 할 수 있다 ' + KAO + ' !!!', 765, 844, 28, '#111111', {box:'#ffffff', bl:'#111111', bp:[.64, .527, .313], br:0, weight:500, font:PF}),
+    TP('4만 달성 기념 꿀팁', 74, 914.5, 37, '#ffffff', {anchor:'l', weight:400, font:PF}),
+    TP('집이 평범해도 리빙 인스타를\n시작할 수 있을까?', 74, 1073.75, 75.3, '#ffffff', {anchor:'l', align:'left', weight:600, lh:1.368, font:PF})]},
+  {name:'질문 말풍선', img:'tpl-2.jpg', bg:'#8f807a', shade:true, els:[
+    RP(219, 351, 861, 457, '#171717', [36, 36, 0, 0]),
+    RP(219, 457, 861, 636, '#ffffff', [0, 0, 36, 36]),
+    TP('리빙 크리에이터 무물 !', 540, 405, 33.4, '#ffffff', {weight:500, font:PF}),
+    TP('직장인이시면 언제 작업하시나요 🥹', 540, 549, 37.4, '#111111', {weight:500, font:PF}),
+    TP('4만 팔로워 직장인의 인스타 부업 이야기', 74, 910.5, 34.6, '#ffffff', {anchor:'l', weight:400, font:PF}),
+    TP('회사 다니면서\n인스타는 언제 하세요?', 74, 1075.75, 73.5, '#ffffff', {anchor:'l', align:'left', weight:600, lh:1.401, font:PF})]},
+  {name:'가계부 결산', bg:'#cbb9b4', shade:true, els:[
     TX('부제목을 입력하세요', .07, .673, 30, '#ffffff', {anchor:'l', weight:500}),
     TX('신혼부부', .07, .758, 72, '#ffffff', {anchor:'l'}),
     TX('11월 가계부', .07, .837, 72, '#b8f28a', {anchor:'l'}),
     TX('결산', .414, .837, 72, '#ffffff', {anchor:'l'})]},
-  {name:'흰 카드', img:'tpl-4.jpg', bg:'#b9aca4', shade:true, els:[
-    RC(.43, .36, .62, .40, '#ffffff', 28),
-    TX('카드 안에 들어갈\n내용을 입력하세요', .43, .36, 34, '#333333', {weight:500}),
-    TX('포인트', .80, .63, 26, '#222222', {box:'#ffd54a'}),
-    TX('부제목을 입력하세요', .07, .74, 27, '#ffffff', {anchor:'l', weight:500}),
-    TX('제목을 입력하세요\n두 줄까지 쓸 수 있어요', .07, .85, 56, '#ffffff', {anchor:'l', align:'left'})]},
-  {name:'Weekly Log', img:'tpl-5.jpg', bg:'#4b4346', shade:false, els:[
+  {name:'흰 카드', img:'tpl-4.jpg', bg:'#9b8876', shade:true, els:[
+    TP('8개월 동안 어땠냐면요..', 256, 186, 28, '#111111', {box:'#ffffff', bl:'#111111', bp:[.69, .49, .385], br:0, weight:500, font:PF}),
+    RP(155, 255, 925, 685, '#ffffff', 30),
+    TP('카드 안에 들어갈\n내용을 입력하세요', 540, 470, 34, '#9a9a9a', {weight:500, font:PF}),
+    TP('작고 소중한 내 계정 ' + KAO, 786.5, 754, 28, '#111111', {box:'#ffffff', bl:'#111111', bp:[.64, .527, .349], br:0, weight:500, font:PF}),
+    TP('직장인의 크리에이터 부업 후기', 74, 914.5, 37, '#ffffff', {anchor:'l', weight:400, font:PF}),
+    TP('인스타 리빙 계정\n8개월만에 4만 팔로워라니', 74, 1066.5, 75.9, '#ffffff', {anchor:'l', align:'left', weight:600, lh:1.252, font:PF})]},
+  {name:'Weekly Log', bg:'#4b4346', shade:false, els:[
     TX('Weekly Log', .5, .475, 190, '#ffffff', {font:'Nanum Pen Script', weight:400}),
     TX('날짜를 입력하세요', .5, .565, 28, '#ffffff', {box:'#111111', weight:500})]},
-  {name:'밝은 사진', img:'tpl-6.jpg', bg:'#b9b0a4', shade:false, els:[
-    TX('부제목을 입력하세요', .07, .66, 28, '#ffffff', {anchor:'l', weight:500}),
-    TX('제목을 입력하세요', .07, .72, 52, '#ffffff', {anchor:'l'})]},
-  {name:'검정 · 사진 줄', img:'tpl-7.jpg', bg:'#111111', shade:false, els:[
-    TX('제목을 입력하세요', .08, .095, 54, '#ffffff', {anchor:'l'}),
-    TX('소제목을 입력하세요', .08, .23, 36, '#ffffff', {anchor:'l'}),
-    TX('본문 첫째 줄을 입력하세요\n본문 둘째 줄을 입력하세요\n본문 셋째 줄을 입력하세요', .08, .325, 30, '#ffffff', {anchor:'l', align:'left', weight:500}),
-    TX('덧붙일 내용을 입력하세요\n한 줄 더 쓸 수 있어요', .08, .44, 30, '#ffffff', {anchor:'l', align:'left', weight:500}),
-    RC(.185, .62, .19, .152, '#3a3a3d', 6), RC(.395, .62, .19, .152, '#3a3a3d', 6), RC(.605, .62, .19, .152, '#3a3a3d', 6), RC(.815, .62, .19, .152, '#3a3a3d', 6),
-    TX('사진 설명을 입력하세요', .70, .725, 22, '#222222', {box:'#ffffff', weight:500}),
-    TX('마무리 문장을 입력하세요', .08, .845, 36, '#ffffff', {anchor:'l'})]},
-  {name:'검정 · 메모', img:'tpl-8.jpg', bg:'#111111', shade:false, els:[
-    TX('제목을 입력하세요\n두 줄까지 쓸 수 있어요', .08, .11, 46, '#ffffff', {anchor:'l', align:'left'}),
-    TX('한 줄 설명을 입력하세요', .08, .21, 26, '#ffffff', {anchor:'l', weight:500}),
-    TX('메모 첫째 줄', .12, .37, 26, '#1b1b1b', {anchor:'l', box:'#b8f28a', weight:500}),
-    TX('메모 둘째 줄', .12, .42, 26, '#1b1b1b', {anchor:'l', box:'#b8f28a', weight:500}),
-    TX('메모 셋째 줄', .12, .47, 26, '#1b1b1b', {anchor:'l', box:'#b8f28a', weight:500}),
-    TX('메모 넷째 줄', .12, .52, 26, '#1b1b1b', {anchor:'l', box:'#b8f28a', weight:500}),
-    RC(.76, .50, .26, .22, '#e9a6a6', 6),
-    TX('라벨', .76, .33, 24, '#222222', {box:'#ffffff', weight:500}),
-    TX('아래 문장을 입력하세요\n한 줄 더 쓸 수 있어요', .08, .82, 30, '#ffffff', {anchor:'l', align:'left', weight:500})]},
+  {name:'밝은 사진', img:'tpl-6.jpg', bg:'#a89f90', shade:false, els:[
+    TP('캐러셀 앱 제작 day 7', 540, 311.5, 31, '#1a1a1a', {box:'#ffffff', bp:[.77, .27], br:.06, weight:400})]},
+  {name:'검정 · 사진 줄', img:'tpl-7.jpg', bg:'#171717', shade:false, els:[
+    TP('다양한 주제로도 올려보세요', 104, 150.5, 58, '#ffffff', {anchor:'l', weight:600, font:PF}),
+    TP('저는..잡식성 인플루언서 랍니다.', 103, 323, 46, '#ffffff', {anchor:'l', weight:600, font:PF}),
+    TP('한가지 주제에만 국한될 필요가 전혀! 없어요.\n저는 인테리어도 올리고, 재테크도 올리고, 부동산,\n갤럭시 꿀팁도 올리고, 요리도 올렸다가..', 103, 456, 36, '#ffffff', {anchor:'l', align:'left', weight:400, lh:1.48, font:PF}),
+    TP('제가 관심있어하고 사람들이 흥미있어할만한\n주제면 마구마구 올렸어요!', 103, 614.75, 36, '#ffffff', {anchor:'l', align:'left', weight:400, lh:1.5, font:PF}),
+    RP(101, 736, 277, 968, '#726670', 0), RP(277, 736, 453, 968, '#846b52', 0), RP(453, 736, 628, 968, '#997e6f', 0), RP(628, 736, 804, 968, '#623d2b', 0), RP(804, 736, 978, 968, '#7d7a73', 0),
+    TP('진짜 걍 내 인생 24시간 365일을 올리는 중', 671, 974.5, 28, '#111111', {box:'#ffffff', bl:'#111111', bp:[.64, .491, .349], br:0, weight:500, font:PF}),
+    TP('덕분에 기회도 다양한 곳에서 와요!', 103, 1157.5, 40, '#ffffff', {anchor:'l', weight:500, font:PF})]},
+  {name:'검정 · 메모', img:'tpl-8.jpg', bg:'#181818', shade:false, els:[
+    TP('네그럼요아주당연하죠\n저는 이사하기도 전에 시작했답니다', 96.5, 187, 54.8, '#ffffff', {anchor:'l', align:'left', weight:600, lh:1.423, font:PF}),
+    TP('아직 신혼집에 들어가지도 않았는데\n리빙 인스타에 뭘 올렸냐면요 ..', 99, 337.5, 37, '#ffffff', {anchor:'l', align:'left', weight:400, lh:1.54, font:PF}),
+    RP(414, 444, 699, 790, '#5d5d4f', 0), RP(96, 553, 382, 923, '#545c49', 0), RP(670, 687, 955, 1032, '#8c6e6d', 0),
+    TP('부동산 매매썰\n→ 국밥 컨텐츠ㅇㅇ', 772, 592.5, 27.6, '#111111', {box:'#ffffff', align:'left', bp:[.78, .413, .341], br:0, weight:600, lh:1.46, font:PF}),
+    TP('이사를 앞둔 기대감 콘텐츠\n→ 별거 아닌데 조회수 14만.', 353.5, 923.5, 28.4, '#111111', {box:'#ffffff', align:'left', bp:[.747, .415, .309], br:0, weight:600, lh:1.47, font:PF}),
+    TP('꼭 집이 있어야만 올리는 게 아니에요.\n콘텐츠는 생각해보면 참 무궁구진 하답니다..?', 99, 1128, 41, '#ffffff', {anchor:'l', align:'left', weight:600, lh:1.463, font:PF})]},
   /* 여기부터는 스크랩해 둔 게시물 표지의 글자 배치만 옮긴 틀. 사진·로고·계정명은 넣지 않고, 미리보기는 틀을 그려서 만든다. */
   {name:'달력 · 검정 상자', bg:'#faf8f9', shade:false, els:[
     RC(.44, .288, .245, .115, '#cfd6cf', 0), RC(.74, .287, .125, .11, '#c9d3dd', 0), RC(.19, .573, .245, .455, '#b9aea4', 0),
@@ -379,13 +385,6 @@ var TPL = [
     TX('22', .255, .63, 22, '#222222'), TX('29', .255, .745, 22, '#222222'),
     TX('2일1릴스로\n2.7만팔로워', .5, .5, 102, '#22e3e6', {box:'#000000', font:'Do Hyeon', weight:400}),
     TX('+광고수입대공개', .71, .632, 38, '#111111', {box:'#22e3e6', font:'Do Hyeon', weight:400})]},
-  {name:'프로필 카드', bg:'#766559', shade:true, els:[
-    TX('8개월 동안 어땠냐면요..', .237, .137, 29, '#111111', {box:'#ffffff', weight:500}),
-    RC(.50, .348, .714, .32, '#ffffff', 32),
-    TX('카드 안에 들어갈\n내용을 입력하세요', .50, .348, 34, '#888888', {weight:500}),
-    TX('작고 소중한 내 계정', .563, .559, 29, '#111111', {anchor:'l', box:'#ffffff', weight:500}),
-    TX('직장인의 크리에이터 부업 후기', .068, .675, 37, '#ffffff', {anchor:'l', weight:500}),
-    TX('인스타 리빙 계정\n8개월만에 4만 팔로워라니', .068, .786, 76, '#ffffff', {anchor:'l', align:'left'})]},
   {name:'테두리 글자', bg:'#ac8c6e', shade:false, els:[
     TX('인스타유저99%', .5, .20, 136, 'rgba(255,255,255,0)', {stroke:'#ffffff', weight:800, italic:true}),
     TX('모르는인스타', .375, .296, 80, '#ffffff', {box:'#f5a482', weight:800}),
@@ -440,7 +439,7 @@ var TPL = [
     TX('A young sighthound!', .5, .62, 26, '#2a2f1c', {weight:500}),
     TX('▼', .5, .655, 18, '#2a2f1c')]}
 ];
-var THUMB = {}, BLANK = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
+var TPL_VIDEO = 8, THUMB = {}, BLANK = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
 function tplEls(t, hh){
   return t.els.map(function(d){
     var e = JSON.parse(JSON.stringify(d)); e.id = uid(); e.x = d.xf * W; e.y = d.yf * hh; delete e.xf; delete e.yf;
@@ -551,9 +550,9 @@ function pageToCanvas(p, hh){
       var ready = document.fonts && document.fonts.load ? document.fonts.load(f, e.text).catch(function(){}) : Promise.resolve();
       return ready.then(function(){
         x.font = f; x.textBaseline = 'middle'; x.textAlign = 'left';
-        var lines = e.text.split('\n'), lh = e.size * 1.3, ws = lines.map(function(l){ return x.measureText(l).width; }), bw = Math.max.apply(null, ws.concat([0])), bh = lines.length * lh;
-        var px = e.box ? e.size * 0.5 : 0, py = e.box ? e.size * 0.18 : 0, L = e.anchor === 'l' ? e.x : e.x - (bw + 2 * px) / 2, T = e.y - (bh + 2 * py) / 2;
-        if (e.box){ x.fillStyle = e.box; rr(L, T, bw + 2 * px, bh + 2 * py, e.size * 0.12); }
+        var lines = e.text.split('\n'), lh = e.size * (e.lh || 1.3), bp = e.bp || [.5, .18], ws = lines.map(function(l){ return x.measureText(l).width; }), bw = Math.max.apply(null, ws.concat([0])), bh = lines.length * lh;
+        var px = e.box ? e.size * bp[0] : 0, py = e.box ? e.size * bp[1] : 0, pb = e.box ? e.size * (bp[2] != null ? bp[2] : bp[1]) : 0, L = e.anchor === 'l' ? e.x : e.x - (bw + 2 * px) / 2, T = e.y - (bh + py + pb) / 2;
+        if (e.box){ var br = e.size * (e.br != null ? e.br : .12); x.fillStyle = e.box; rr(L, T, bw + 2 * px, bh + py + pb, br); if (e.bl){ var lw = Math.max(2, e.size * .07); x.strokeStyle = e.bl; x.lineWidth = lw; x.beginPath(); if (x.roundRect) x.roundRect(L + lw / 2, T + lw / 2, bw + 2 * px - lw, bh + py + pb - lw, Math.max(0, br - lw / 2)); else x.rect(L + lw / 2, T + lw / 2, bw + 2 * px - lw, bh + py + pb - lw); x.stroke(); } }
         x.fillStyle = e.color;
         if (e.stroke){ x.lineJoin = 'round'; x.lineWidth = e.size * 0.08; x.strokeStyle = e.stroke; }
         lines.forEach(function(l, i){ var lx = L + px + (e.align === 'center' ? (bw - ws[i]) / 2 : e.align === 'right' ? bw - ws[i] : 0), ly = T + py + lh * (i + 0.5); if (e.stroke) x.strokeText(l, lx, ly); x.fillText(l, lx, ly); });
@@ -631,6 +630,8 @@ init(false);
 window.__editor = {S:function(){ return S; }, addText:addText, addSticker:addSticker, addPage:addPage, undo:undo, redo:redo, applyTpl:applyTpl, setRatio:setRatio, pageToCanvas:pageToCanvas, reorder:reorder};
 
 var mt = location.search.match(/[?&]tpl=(\d+)/); if (mt){ init(true); applyTpl(+mt[1]); }
+var mr = location.search.match(/[?&]render=(\d+)/), tr = mr && TPL[+mr[1]];
+if (tr) pageToCanvas({bg:{color:tr.bg,img:null},shade:!!tr.shade,els:tplEls(tr, 1350)}, 1350).then(function(c){ document.body.innerHTML = ''; document.body.style.cssText = 'margin:0;display:block;background:#fff'; c.style.display = 'block'; document.body.appendChild(c); document.documentElement.dataset.render = '1'; });
 var mb = location.search.match(/[?&]tab=(\w+)/), tb = mb && $('tabs').querySelector('[data-t="' + mb[1] + '"]'); if (tb) tb.click();
 
 if (/[?&]selftest/.test(location.search)) (function(){
