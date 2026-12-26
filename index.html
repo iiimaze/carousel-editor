@@ -86,6 +86,48 @@ svg.i{display:block;width:20px;height:20px;fill:none;stroke:currentColor;stroke-
 .tpl{height:96px;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:12px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
 .tpl b{font-size:15px}
 .hint{margin:0;padding:4px 16px 8px;font-size:12px;color:#9a9a9d}
+.tplw{position:relative;min-width:0}
+.tplw .tplb{width:100%}
+.tinfo{position:absolute;right:4px;top:4px;height:21px;padding:0 7px;border-radius:11px;background:rgba(22,22,24,.74);color:#fff;font-size:10.5px;font-weight:600;line-height:21px}
+.sheet{position:absolute;inset:0;z-index:40;background:rgba(20,20,22,.46);display:flex;align-items:flex-end;justify-content:center}
+.sheet[hidden],.rbtn[hidden]{display:none}
+.sheet-in{background:#fff;width:100%;max-width:560px;max-height:94%;border-radius:18px 18px 0 0;display:flex;flex-direction:column;overflow:hidden}
+.sheet-head{flex:none;display:flex;align-items:center;gap:8px;padding:10px 10px 10px 16px;border-bottom:1px solid var(--line)}
+.rcat{font-size:12px;font-weight:600;color:var(--accent);background:#fce4ec;border-radius:6px;padding:4px 8px}
+.racct{font-size:12.5px;color:var(--mute);text-decoration:none}
+.sheet-body{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px 16px calc(20px + env(safe-area-inset-bottom));display:grid;gap:16px;align-content:start}
+#app .sheet-body :where(p,span,li,td,th,dt,dd,h2,a,button){letter-spacing:-.02em}
+.rtop{display:grid;grid-template-columns:96px minmax(0,1fr);gap:14px;align-items:start}
+.rtop img{width:96px;aspect-ratio:4/5;object-fit:cover;border-radius:10px;box-shadow:0 0 0 1px rgba(0,0,0,.08);display:block}
+.rtop-t{display:grid;gap:10px;min-width:0}
+.rtop h2{margin:0;font-size:17px;line-height:1.38;font-weight:700;color:var(--ink);word-break:keep-all}
+.rbtns{display:flex;flex-wrap:wrap;gap:6px}
+.rbtn{height:32px;padding:0 11px;border-radius:9px;background:#f3f3f3;font-size:12.5px;font-weight:600;color:var(--soft);display:inline-flex;align-items:center;text-decoration:none}
+.rbtn.main{background:var(--ink);color:#fff}
+#refBlocks{display:grid;gap:14px;font-size:14px;line-height:1.6;color:var(--ink);word-break:keep-all;overflow-wrap:anywhere}
+#refBlocks p{margin:0}
+.b-label{font-size:12px;font-weight:600;color:var(--mute);margin:0 0 5px}
+.b-list,.b-steps{margin:0;padding:0;list-style:none;display:grid;gap:5px}
+.b-list li{position:relative;padding-left:14px}
+.b-list li::before{content:"";position:absolute;left:2px;top:.72em;width:4.5px;height:4.5px;border-radius:50%;background:#b9b9bd}
+.b-steps{counter-reset:st}
+.b-steps li{counter-increment:st;position:relative;padding-left:27px}
+.b-steps li::before{content:counter(st);position:absolute;left:0;top:.14em;width:19px;height:19px;border-radius:50%;border:1px solid #dcdce0;font-size:11px;line-height:17px;text-align:center;color:var(--mute)}
+#refBlocks code{font-size:.9em;background:#f3f3f5;padding:1px 5px;border-radius:5px}
+.b-tblw{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
+.b-tblw table{border-collapse:collapse;width:100%;font-size:12.5px;line-height:1.4}
+.b-tblw th,.b-tblw td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+.b-tblw th{font-weight:600;color:var(--mute);background:#fafafa}
+.b-tblw tbody tr:last-child td{border-bottom:0}
+.b-kv{margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px}
+.b-kv div{display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px dashed var(--line)}
+.b-kv dt{color:var(--mute)}
+.b-kv dd{margin:0;font-variant-numeric:tabular-nums}
+.b-chips{display:flex;flex-wrap:wrap;gap:6px}
+.b-chip{font-size:12px;background:#f5f5f7;border:1px solid var(--line);border-radius:8px;padding:5px 8px;text-align:left}
+.b-quote{margin:0;font-size:15.5px;font-weight:600;line-height:1.5}
+.b-note{background:#fff6e5;border-radius:10px;padding:9px 11px;font-size:13px}
+#refEmbed iframe{display:block;width:100%;max-width:400px;margin:0 auto;border:1px solid var(--line);border-radius:12px;background:#fff}
 
 .tabs{flex:none;background:#fff;border-top:1px solid var(--line);display:flex;padding:0 4px env(safe-area-inset-bottom)}
 .tabs button{position:relative;flex:1;height:46px;font-size:15px;font-weight:500;color:var(--mute);white-space:nowrap}
@@ -152,11 +194,23 @@ input[type=file]{display:none}
     <button type="button" role="tab" data-t="tpl" aria-selected="false">템플릿</button>
     <button type="button" role="tab" data-t="page" aria-selected="false">페이지</button>
   </nav>
+  <div class="sheet" id="sheet" hidden>
+    <div class="sheet-in" role="dialog" aria-modal="true" aria-labelledby="refTitle">
+      <div class="sheet-head"><span class="rcat" id="refCat"></span><a class="racct" id="refAcct" target="_blank" rel="noopener"></a><span class="sp"></span><button type="button" class="ibtn" id="refClose" aria-label="닫기"><svg class="i"><use href="#i-x"/></svg></button></div>
+      <div class="sheet-body" id="refBody">
+        <div class="rtop"><img id="refThumb" alt=""><div class="rtop-t"><h2 id="refTitle"></h2><div class="rbtns"><button type="button" class="rbtn main" id="refUse">이 틀 쓰기</button><button type="button" class="rbtn" id="refShow">원본 게시물 보기</button><a class="rbtn" id="refOpen" target="_blank" rel="noopener">인스타에서 열기 ↗</a></div></div></div>
+        <div id="refBlocks"></div>
+        <div id="refEmbed"></div>
+        <p class="hint" id="refSaved" style="padding:0"></p>
+      </div>
+    </div>
+  </div>
   <input type="file" id="filePhoto" accept="image/*">
   <input type="file" id="fileBg" accept="image/*">
 </div>
 
 <script src="assets/stickers.js"></script>
+<script src="assets/refs.js"></script>
 <script>
 (function(){
 'use strict';
@@ -283,11 +337,11 @@ function renderPanel(){
     h += '<div class="row">' + swatches('bg', page().bg.img ? null : page().bg.color) + '</div>';
     h += '<div class="acts">' + act('bgPhoto','image','사진 고르기') + act('bgClear','x','배경 사진 지우기',false,!page().bg.img) + '</div>';
   } else if (tab === 'tpl'){
-    var card = function(t, i){ return '<button type="button" class="tplb" data-tpl="' + i + '">' + (t.img ? '<img src="assets/' + t.img + '" alt="">' : '<img data-th="' + i + '" src="' + (THUMB[i] || BLANK) + '" style="background:' + t.bg + '" alt="">') + t.name + '</button>'; };
+    var card = function(t, i){ return '<div class="tplw"><button type="button" class="tplb" data-tpl="' + i + '">' + (t.img ? '<img src="assets/' + t.img + '" alt="">' : '<img data-th="' + i + '" src="' + (THUMB[i] || BLANK) + '" style="background:' + t.bg + '" alt="">') + esc(t.name) + '</button>' + (t.ref ? '<button type="button" class="tinfo" data-ref="' + i + '" aria-label="' + esc(t.name) + ' 내용 정리 보기">정리</button>' : '') + '</div>'; };
     var cards = TPL.map(card), nv = TPL_VIDEO;
     h += '<p class="hint">영상 속 틀</p><div class="grid4">' + cards.slice(0, nv).join('') + '</div>';
-    h += '<p class="hint">스크랩한 표지 틀</p><div class="grid4">' + cards.slice(nv).join('') + '</div>';
-    h += '<p class="hint">누르면 지금 페이지가 그 틀로 바뀌고, 글자와 사진은 바꿔 넣으면 됩니다.</p>';
+    if (cards.length > nv) h += '<p class="hint">링크로 추가한 레퍼런스 틀</p><div class="grid4">' + cards.slice(nv).join('') + '</div>';
+    h += '<p class="hint">그림을 누르면 지금 페이지가 그 틀로 바뀌고, 글자와 사진은 바꿔 넣으면 됩니다. 레퍼런스 틀의 "정리"를 누르면 그 게시물 내용 정리와 원본을 볼 수 있어요.</p>';
   } else {
     h += '<div class="acts">' + act('addPage','plus','페이지 추가') + act('dupPage','copy','복제') + act('delPage','trash','삭제',false,S.pages.length < 2) + act('pageLeft','left','앞으로',false,S.cur === 0) + act('pageRight','right','뒤로',false,S.cur === S.pages.length - 1) + '</div><p class="hint">' + (S.cur + 1) + ' / ' + S.pages.length + ' 페이지</p>';
   }
@@ -318,6 +372,41 @@ function readFile(file, max){
     fr.readAsDataURL(file);
   });
 }
+/* ---------- 레퍼런스: 내용 정리 시트 ---------- */
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+function mdl(s){ return esc(s).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/`(.+?)`/g, '<code>$1</code>'); }
+function blockHTML(b){
+  var lab = b.label ? '<p class="b-label">' + esc(b.label) + '</p>' : '';
+  if (b.type === 'text') return '<p>' + mdl(b.text) + '</p>';
+  if (b.type === 'list') return '<div>' + lab + '<ul class="b-list">' + (b.items || []).map(function(x){ return '<li>' + mdl(x) + '</li>'; }).join('') + '</ul></div>';
+  if (b.type === 'steps') return '<div>' + lab + '<ol class="b-steps">' + (b.items || []).map(function(x){ return '<li>' + mdl(x) + '</li>'; }).join('') + '</ol></div>';
+  if (b.type === 'table') return '<div>' + lab + '<div class="b-tblw"><table><thead><tr>' + (b.head || []).map(function(x){ return '<th>' + esc(x) + '</th>'; }).join('') + '</tr></thead><tbody>' + (b.rows || []).map(function(r){ return '<tr>' + r.map(function(c){ return '<td>' + mdl(c) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div></div>';
+  if (b.type === 'kv') return '<div>' + lab + '<dl class="b-kv">' + (b.pairs || []).map(function(kv){ return '<div><dt>' + esc(kv[0]) + '</dt><dd>' + esc(kv[1]) + '</dd></div>'; }).join('') + '</dl></div>';
+  if (b.type === 'groups') return (b.groups || []).map(function(g){ return '<div><p class="b-label">' + esc(g.label) + '</p><div class="b-chips">' + (g.items || []).map(function(x){ return '<button type="button" class="b-chip" data-copy="' + esc(x) + '">' + esc(x) + '</button>'; }).join('') + '</div></div>'; }).join('');
+  if (b.type === 'quote') return '<p class="b-quote">“' + mdl(b.text) + '”</p>';
+  if (b.type === 'note') return '<p class="b-note">' + mdl(b.text) + '</p>';
+  return '';
+}
+var refOpenIdx = null;
+function refUrl(r){ return /^https:\/\/www\.instagram\.com\/(p|reel)\/[A-Za-z0-9_-]+\/$/.test(r.url || '') ? r.url : null; }
+function openRef(i){
+  var t = TPL[i], r = t && t.ref; if (!r) return;
+  refOpenIdx = i;
+  $('refCat').textContent = REF_CATS[r.category] || '기타';
+  var acct = /^[A-Za-z0-9._]{1,30}$/.test(r.account || '') ? r.account : '';
+  $('refAcct').textContent = acct ? '@' + acct + ' · ' + (r.kind === 'reel' ? '릴스' : '게시물') : (r.kind === 'reel' ? '릴스' : '게시물');
+  if (acct) $('refAcct').href = 'https://www.instagram.com/' + acct + '/'; else $('refAcct').removeAttribute('href');
+  $('refTitle').textContent = r.title || t.name;
+  $('refBlocks').innerHTML = (r.blocks || []).map(blockHTML).join('');
+  $('refEmbed').innerHTML = '';
+  var u = refUrl(r); $('refShow').hidden = !u; $('refOpen').hidden = !u; if (u) $('refOpen').href = u;
+  $('refShow').textContent = '원본 게시물 보기';
+  $('refSaved').textContent = r.saved ? String(r.saved).replace(/-/g, '.') + ' 저장 · 틀 이름: ' + t.name : '';
+  $('refThumb').src = THUMB[i] || BLANK; $('refThumb').style.background = t.bg;
+  tplThumb(i).then(function(src){ if (refOpenIdx === i) $('refThumb').src = src; });
+  $('sheet').hidden = false; $('refBody').scrollTop = 0;
+}
+function closeRef(){ $('sheet').hidden = true; $('refEmbed').innerHTML = ''; refOpenIdx = null; }
 function TX(text, xf, yf, size, color, o){ o = o || {}; return {type:'text',text:text,xf:xf,yf:yf,size:size,color:color,weight:o.weight || 700,align:o.align || 'center',font:o.font || 'system',anchor:o.anchor,box:o.box,stroke:o.stroke,italic:o.italic,lh:o.lh,bp:o.bp,br:o.br,bl:o.bl}; }
 function RC(xf, yf, wf, hf, fill, radius){ return {type:'rect',xf:xf,yf:yf,wf:wf,hf:hf,fill:fill,radius:radius}; }
 /* 1080x1350 원본에서 잰 픽셀 좌표로 쓰는 도우미: TP는 가운데(또는 왼쪽 끝) 좌표, RP는 네 변 */
@@ -370,76 +459,11 @@ var TPL = [
     TP('부동산 매매썰\n→ 국밥 컨텐츠ㅇㅇ', 772, 592.5, 27.6, '#111111', {box:'#ffffff', align:'left', bp:[.78, .413, .341], br:0, weight:600, lh:1.46, font:PF}),
     TP('이사를 앞둔 기대감 콘텐츠\n→ 별거 아닌데 조회수 14만.', 353.5, 923.5, 28.4, '#111111', {box:'#ffffff', align:'left', bp:[.747, .415, .309], br:0, weight:600, lh:1.47, font:PF}),
     TP('꼭 집이 있어야만 올리는 게 아니에요.\n콘텐츠는 생각해보면 참 무궁구진 하답니다..?', 99, 1128, 41, '#ffffff', {anchor:'l', align:'left', weight:600, lh:1.463, font:PF})]},
-  /* 여기부터는 스크랩해 둔 게시물 표지의 글자 배치만 옮긴 틀. 사진·로고·계정명은 넣지 않고, 미리보기는 틀을 그려서 만든다. */
-  {name:'달력 · 검정 상자', bg:'#faf8f9', shade:false, els:[
-    RC(.44, .288, .245, .115, '#cfd6cf', 0), RC(.74, .287, .125, .11, '#c9d3dd', 0), RC(.19, .573, .245, .455, '#b9aea4', 0),
-    RC(.865, .577, .125, .23, '#bcc6cf', 0), RC(.44, .65, .245, .08, '#c4c9c4', 0), RC(.375, .745, .125, .11, '#d8c9b8', 0),
-    TX('‹', .15, .15, 26, '#555555', {box:'#efeded', weight:500}),
-    TX('2026년 6월', .327, .15, 32, '#1d1d1f'),
-    TX('›', .50, .15, 26, '#2f7d5b', {box:'#dcefe5', weight:500}),
-    TX('+ 업로드 계획 추가', .795, .15, 20, '#2f8f63', {box:'#e3f3ea'}),
-    TX('일', .134, .205, 22, '#d9534f', {weight:500}), TX('월', .255, .205, 22, '#777777', {weight:500}), TX('화', .375, .205, 22, '#777777', {weight:500}),
-    TX('수', .497, .205, 22, '#777777', {weight:500}), TX('목', .62, .205, 22, '#777777', {weight:500}), TX('금', .742, .205, 22, '#777777', {weight:500}),
-    TX('토', .865, .205, 22, '#4a7fd6', {weight:500}),
-    TX('1', .255, .287, 22, '#222222'), TX('4', .62, .287, 22, '#222222'), TX('6', .865, .287, 22, '#4a7fd6'), TX('13', .865, .40, 22, '#4a7fd6'),
-    TX('22', .255, .63, 22, '#222222'), TX('29', .255, .745, 22, '#222222'),
-    TX('2일1릴스로\n2.7만팔로워', .5, .5, 102, '#22e3e6', {box:'#000000', font:'Do Hyeon', weight:400}),
-    TX('+광고수입대공개', .71, .632, 38, '#111111', {box:'#22e3e6', font:'Do Hyeon', weight:400})]},
-  {name:'테두리 글자', bg:'#ac8c6e', shade:false, els:[
-    TX('인스타유저99%', .5, .20, 136, 'rgba(255,255,255,0)', {stroke:'#ffffff', weight:800, italic:true}),
-    TX('모르는인스타', .375, .296, 80, '#ffffff', {box:'#f5a482', weight:800}),
-    TX('미친기능', .63, .386, 120, '#f08f78', {stroke:'#ffffff', weight:800}),
-    TX('뭘 올려야할 지 모를 때', .5, .78, 66, '#ffffff', {stroke:'#111111', font:'Jua', weight:400})]},
-  {name:'금액 라벨', bg:'#555040', shade:true, els:[
-    TX('+90,000원', .169, .185, 40, '#12a150', {box:'#ffffff'}),
-    TX('+20,000원', .832, .446, 40, '#12a150', {box:'#ffffff'}),
-    TX('릴스만 올리면 끝나는', .5, .76, 82, '#ffffff'),
-    TX('네이버 클립 자동화 세팅법', .5, .844, 82, '#8cc4ee'),
-    TX('릴스 올릴 때마다 네이버 포인트가 쌓임ㄷㄷ', .5, .924, 37, '#ffffff', {weight:400})]},
-  {name:'청록 세 줄 제목', bg:'#313742', shade:false, els:[
-    TX('캡컷편집팁', .5, .225, 44, '#35e6e0', {box:'#000000', font:'Do Hyeon', weight:400}),
-    TX('자주쓰는\n캡컷 효과음\n모음집', .5, .404, 92, '#3ee7e2', {font:'Do Hyeon', weight:400, stroke:'#0d3340'})]},
-  {name:'명조 큰 제목', bg:'#bdb7a7', shade:false, els:[
-    TX('무료 자료 공유', .5, .168, 58, '#7cc7a0', {font:'Gowun Batang', stroke:'#4f7f68'}),
-    TX('릴스 자막 뭐 쓸지 고민될 때', .5, .263, 40, '#111111', {box:'#f8dcd8'}),
-    TX('밤티 릴스 탈출하는', .49, .708, 112, '#f3efb0', {font:'Gowun Batang', stroke:'#4a4633'}),
-    TX('자막 조합 10개', .33, .846, 60, '#62c79a', {font:'Gowun Batang', stroke:'#3d6b55'})]},
-  {name:'분홍 · 가운데 사진', bg:'#fbeef1', shade:false, els:[
-    RC(.5, .5, 1, .332, '#33413f', 0),
-    TX('에딧 필수 느좋 볼록렌즈', .5, .224, 58, '#3a3a3c', {weight:500}),
-    TX('뮤비에서 자주 쓰는 효과', .5, .29, 104, '#1b1b1b', {weight:800})]},
-  {name:'손글씨 두 줄', bg:'#6b7f86', shade:false, els:[
-    TX('✿', .137, .385, 70, '#e6eeff'),
-    TX('감 성 자 막 폰 트', .51, .448, 114, '#ffffff', {font:'Gaegu'}),
-    TX('4 개 공 유', .51, .543, 114, '#ffffff', {font:'Gaegu'}),
-    TX('✽', .86, .425, 34, '#e6eeff')]},
-  {name:'From Blue to Gold', bg:'#01378c', shade:false, els:[
-    TX('L I G H T R O O M   /   M A S K I N G', .5, .112, 26, '#ffffff'),
-    TX('From Blue', .5, .176, 116, '#ffffff', {font:'Gowun Batang'}),
-    TX('to Gold', .503, .242, 116, '#d8bb70', {font:'Gowun Batang', italic:true})]},
-  {name:'사진만', bg:'#4a82a6', shade:true, els:[]},
-  {name:'쇼핑리스트', bg:'#6f6962', shade:false, els:[
-    TX('LOFT', .37, .185, 44, '#111111', {box:'#ffd500', weight:800}),
-    TX('SABON', .62, .20, 62, '#ffffff', {font:'Gowun Batang'}),
-    TX('LUSH', .215, .245, 80, '#ffffff', {weight:800}),
-    TX('★', .165, .345, 50, '#fff3b0'), TX('★', .77, .34, 44, '#a6ecf2'), TX('★', .23, .41, 30, '#a6ecf2'), TX('★', .85, .40, 30, '#fff3b0'),
-    TX('★', .175, .475, 30, '#fff3b0'), TX('★', .77, .455, 44, '#fff3b0'), TX('★', .27, .525, 34, '#a6ecf2'),
-    TX('엔저 일본 여행 전 필수 영상', .5, .354, 26, '#222222', {box:'#ffffff', weight:500}),
-    TX('[ 도쿄여행 쇼핑리스트 ]', .5, .412, 58, '#ffffff', {font:'Gowun Dodum', weight:400}),
-    TX('2편', .5, .47, 44, '#ffffff', {font:'Gowun Dodum', weight:400}),
-    TX('로프트, 무인양품, 돈키호테, 스위스유스트', .5, .512, 28, '#222222', {box:'#fff1cf', weight:500}),
-    TX('Just', .19, .705, 100, '#2a5bd0', {font:'Gowun Batang', italic:true, stroke:'#ffffff'}),
-    TX('MUJI', .77, .76, 88, '#ffffff', {weight:800}),
-    TX('Dove', .44, .83, 88, '#2c4fa8', {font:'Gowun Batang', italic:true})]},
-  {name:'워치 화면', bg:'#020202', shade:false, els:[
-    RC(.165, .053, .25, .044, '#1c1c1e', 30),
-    TX('Intro Sequence', .165, .053, 20, '#f2f2f2', {weight:500}),
-    RC(.797, .44, .03, .075, '#8f8a7e', 8), RC(.51, .498, .56, .468, '#8f8a7e', 160), RC(.501, .498, .47, .415, '#111111', 135),
-    RC(.501, .498, .446, .40, '#c9d3a6', 126), RC(.5, .45, .34, .23, '#a9b787', 6),
-    TX('A young sighthound!', .5, .62, 26, '#2a2f1c', {weight:500}),
-    TX('▼', .5, .655, 18, '#2a2f1c')]}
 ];
 var TPL_VIDEO = 8, THUMB = {}, BLANK = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
+/* 링크로 추가한 레퍼런스(assets/refs.js): 게시물 내용 정리 + 표지 글자 배치 틀. 영상 속 틀 뒤에 붙인다. */
+var REFS = (window.REFS || []).filter(function(r){ return r && r.tpl && Array.isArray(r.tpl.els); }), REF_CATS = window.REF_CATEGORIES || {};
+REFS.forEach(function(r){ TPL.push({name:r.tpl.name, bg:r.tpl.bg, shade:r.tpl.shade, els:r.tpl.els, ref:r}); });
 function tplEls(t, hh){
   return t.els.map(function(d){
     var e = JSON.parse(JSON.stringify(d)); e.id = uid(); e.x = d.xf * W; e.y = d.yf * hh; delete e.xf; delete e.yf;
@@ -571,8 +595,23 @@ function exportPages(all){
 }
 
 /* ---------- 버튼 연결 ---------- */
+$('sheet').addEventListener('click', function(ev){
+  if (ev.target === this || ev.target.closest('#refClose')){ closeRef(); return; }
+  var chip = ev.target.closest('.b-chip');
+  if (chip){ var tx = chip.dataset.copy, done = function(){ chip.textContent = '복사했어요'; setTimeout(function(){ chip.textContent = tx; }, 1200); }; if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(tx).then(done, function(){}); return; }
+  if (ev.target.closest('#refUse')){ var i = refOpenIdx; closeRef(); if (i != null) applyTpl(i); return; }
+  if (ev.target.closest('#refShow')){
+    var r = TPL[refOpenIdx] && TPL[refOpenIdx].ref, u = r && refUrl(r), box = $('refEmbed');
+    if (!u) return;
+    if (box.firstChild){ box.innerHTML = ''; $('refShow').textContent = '원본 게시물 보기'; return; }
+    var f = document.createElement('iframe'); f.src = u + 'embed/'; f.title = '인스타그램 원본 게시물'; f.loading = 'lazy'; f.setAttribute('scrolling', 'yes');
+    f.style.height = (r.kind === 'reel' ? 860 : 680) + 'px';
+    box.appendChild(f); $('refShow').textContent = '원본 접기'; f.scrollIntoView({block:'nearest'});
+  }
+});
 panel.addEventListener('click', function(ev){
   var b = ev.target.closest('button'); if (!b || b.disabled) return; var d = b.dataset, e = sel();
+  if (d.ref != null){ openRef(+d.ref); return; }
   if (d.a === 'addText') addText();
   else if (d.a === 'font'){ fontOpen = !fontOpen; renderPanel(); }
   else if (d.a === 'bold' && e){ e.weight = +e.weight >= 700 ? 400 : 700; commit(); renderAll(); }
@@ -632,6 +671,7 @@ window.__editor = {S:function(){ return S; }, addText:addText, addSticker:addSti
 var mt = location.search.match(/[?&]tpl=(\d+)/); if (mt){ init(true); applyTpl(+mt[1]); }
 var mr = location.search.match(/[?&]render=(\d+)/), tr = mr && TPL[+mr[1]];
 if (tr) pageToCanvas({bg:{color:tr.bg,img:null},shade:!!tr.shade,els:tplEls(tr, 1350)}, 1350).then(function(c){ document.body.innerHTML = ''; document.body.style.cssText = 'margin:0;display:block;background:#fff'; c.style.display = 'block'; document.body.appendChild(c); document.documentElement.dataset.render = '1'; });
+var mrf = location.search.match(/[?&]ref=(\d+)/); if (mrf) openRef(TPL_VIDEO + (+mrf[1]));
 var mb = location.search.match(/[?&]tab=(\w+)/), tb = mb && $('tabs').querySelector('[data-t="' + mb[1] + '"]'); if (tb) tb.click();
 
 if (/[?&]selftest/.test(location.search)) (function(){
@@ -643,7 +683,7 @@ if (/[?&]selftest/.test(location.search)) (function(){
       out.push('stk' + page().els.length);
       reorder('bottom'); out.push('z' + (page().els[0].type));
       addPage(); out.push('pages' + S.pages.length);
-      for (var ti = 0; ti < TPL.length; ti++) applyTpl(ti); out.push('tpl' + TPL.length + ':' + page().els.length);
+      for (var ti = 0; ti < TPL.length; ti++) applyTpl(ti); out.push('tpl' + TPL.length + ':' + page().els.length); out.push('sheet0' + getComputedStyle($('sheet')).display); openRef(TPL_VIDEO); out.push('ref' + REFS.length + getComputedStyle($('sheet')).display + $('refBlocks').children.length); closeRef(); out.push('sheet1' + getComputedStyle($('sheet')).display);
       setRatio('1:1'); out.push('h' + H());
       undo(); out.push('undo' + S.ratio); redo(); out.push('redo' + S.ratio);
       /* 손가락 동작 흉내: 끌기, 눌러서 고치기, 크기 조절 */
