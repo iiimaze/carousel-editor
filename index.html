@@ -205,6 +205,8 @@ function elNode(e){
     n = document.createElement('div'); n.className = 'el text'; n.textContent = e.text;
     n.style.fontSize = e.size + 'px'; n.style.color = e.color; n.style.fontWeight = e.weight; n.style.textAlign = e.align; n.style.fontFamily = fontCss(e.font);
     if (e.box){ n.style.background = e.box; n.style.padding = '.18em .5em'; n.style.borderRadius = '.12em'; }
+    if (e.stroke){ n.style.webkitTextStroke = (e.size * 0.08) + 'px ' + e.stroke; n.style.paintOrder = 'stroke fill'; }
+    if (e.italic) n.style.fontStyle = 'italic';
   } else if (e.type === 'rect'){
     n = document.createElement('div'); n.className = 'el rect'; n.style.width = e.w + 'px'; n.style.height = e.h + 'px'; n.style.background = e.fill; n.style.borderRadius = (e.radius || 0) + 'px';
   } else {
@@ -279,11 +281,19 @@ function renderPanel(){
     h += '<div class="row">' + swatches('bg', page().bg.img ? null : page().bg.color) + '</div>';
     h += '<div class="acts">' + act('bgPhoto','image','사진 고르기') + act('bgClear','x','배경 사진 지우기',false,!page().bg.img) + '</div>';
   } else if (tab === 'tpl'){
-    h += '<div class="grid4">' + TPL.map(function(t, i){ return '<button type="button" class="tplb" data-tpl="' + i + '"><img src="assets/' + t.img + '" alt="">' + t.name + '</button>'; }).join('') + '</div><p class="hint">영상에 보이는 틀 8가지예요. 누르면 지금 페이지가 그 틀로 바뀌고, 글자와 사진은 바꿔 넣으면 됩니다.</p>';
+    var card = function(t, i){ return '<button type="button" class="tplb" data-tpl="' + i + '">' + (t.img ? '<img src="assets/' + t.img + '" alt="">' : '<img data-th="' + i + '" src="' + (THUMB[i] || BLANK) + '" style="background:' + t.bg + '" alt="">') + t.name + '</button>'; };
+    var cards = TPL.map(card), nv = TPL.filter(function(t){ return t.img; }).length;
+    h += '<p class="hint">영상 속 틀</p><div class="grid4">' + cards.slice(0, nv).join('') + '</div>';
+    h += '<p class="hint">스크랩한 표지 틀</p><div class="grid4">' + cards.slice(nv).join('') + '</div>';
+    h += '<p class="hint">누르면 지금 페이지가 그 틀로 바뀌고, 글자와 사진은 바꿔 넣으면 됩니다.</p>';
   } else {
     h += '<div class="acts">' + act('addPage','plus','페이지 추가') + act('dupPage','copy','복제') + act('delPage','trash','삭제',false,S.pages.length < 2) + act('pageLeft','left','앞으로',false,S.cur === 0) + act('pageRight','right','뒤로',false,S.cur === S.pages.length - 1) + '</div><p class="hint">' + (S.cur + 1) + ' / ' + S.pages.length + ' 페이지</p>';
   }
   panel.innerHTML = h;
+  if (tab === 'tpl') Array.prototype.forEach.call(panel.querySelectorAll('img[data-th]'), function(im){
+    var i = +im.dataset.th; if (THUMB[i]) return;
+    tplThumb(i).then(function(src){ var n = panel.querySelector('img[data-th="' + i + '"]'); if (n) n.src = src; });
+  });
 }
 
 /* ---------- 동작 ---------- */
@@ -306,7 +316,7 @@ function readFile(file, max){
     fr.readAsDataURL(file);
   });
 }
-function TX(text, xf, yf, size, color, o){ o = o || {}; return {type:'text',text:text,xf:xf,yf:yf,size:size,color:color,weight:o.weight || 700,align:o.align || 'center',font:o.font || 'system',anchor:o.anchor,box:o.box}; }
+function TX(text, xf, yf, size, color, o){ o = o || {}; return {type:'text',text:text,xf:xf,yf:yf,size:size,color:color,weight:o.weight || 700,align:o.align || 'center',font:o.font || 'system',anchor:o.anchor,box:o.box,stroke:o.stroke,italic:o.italic}; }
 function RC(xf, yf, wf, hf, fill, radius){ return {type:'rect',xf:xf,yf:yf,wf:wf,hf:hf,fill:fill,radius:radius}; }
 var TPL = [
   {name:'거실 표지', img:'tpl-1.jpg', bg:'#6f6862', shade:true, els:[
@@ -353,16 +363,103 @@ var TPL = [
     TX('메모 넷째 줄', .12, .52, 26, '#1b1b1b', {anchor:'l', box:'#b8f28a', weight:500}),
     RC(.76, .50, .26, .22, '#e9a6a6', 6),
     TX('라벨', .76, .33, 24, '#222222', {box:'#ffffff', weight:500}),
-    TX('아래 문장을 입력하세요\n한 줄 더 쓸 수 있어요', .08, .82, 30, '#ffffff', {anchor:'l', align:'left', weight:500})]}
+    TX('아래 문장을 입력하세요\n한 줄 더 쓸 수 있어요', .08, .82, 30, '#ffffff', {anchor:'l', align:'left', weight:500})]},
+  /* 여기부터는 스크랩해 둔 게시물 표지의 글자 배치만 옮긴 틀. 사진·로고·계정명은 넣지 않고, 미리보기는 틀을 그려서 만든다. */
+  {name:'달력 · 검정 상자', bg:'#faf8f9', shade:false, els:[
+    RC(.44, .288, .245, .115, '#cfd6cf', 0), RC(.74, .287, .125, .11, '#c9d3dd', 0), RC(.19, .573, .245, .455, '#b9aea4', 0),
+    RC(.865, .577, .125, .23, '#bcc6cf', 0), RC(.44, .65, .245, .08, '#c4c9c4', 0), RC(.375, .745, .125, .11, '#d8c9b8', 0),
+    TX('‹', .15, .15, 26, '#555555', {box:'#efeded', weight:500}),
+    TX('2026년 6월', .327, .15, 32, '#1d1d1f'),
+    TX('›', .50, .15, 26, '#2f7d5b', {box:'#dcefe5', weight:500}),
+    TX('+ 업로드 계획 추가', .795, .15, 20, '#2f8f63', {box:'#e3f3ea'}),
+    TX('일', .134, .205, 22, '#d9534f', {weight:500}), TX('월', .255, .205, 22, '#777777', {weight:500}), TX('화', .375, .205, 22, '#777777', {weight:500}),
+    TX('수', .497, .205, 22, '#777777', {weight:500}), TX('목', .62, .205, 22, '#777777', {weight:500}), TX('금', .742, .205, 22, '#777777', {weight:500}),
+    TX('토', .865, .205, 22, '#4a7fd6', {weight:500}),
+    TX('1', .255, .287, 22, '#222222'), TX('4', .62, .287, 22, '#222222'), TX('6', .865, .287, 22, '#4a7fd6'), TX('13', .865, .40, 22, '#4a7fd6'),
+    TX('22', .255, .63, 22, '#222222'), TX('29', .255, .745, 22, '#222222'),
+    TX('2일1릴스로\n2.7만팔로워', .5, .5, 102, '#22e3e6', {box:'#000000', font:'Do Hyeon', weight:400}),
+    TX('+광고수입대공개', .71, .632, 38, '#111111', {box:'#22e3e6', font:'Do Hyeon', weight:400})]},
+  {name:'프로필 카드', bg:'#766559', shade:true, els:[
+    TX('8개월 동안 어땠냐면요..', .237, .137, 29, '#111111', {box:'#ffffff', weight:500}),
+    RC(.50, .348, .714, .32, '#ffffff', 32),
+    TX('카드 안에 들어갈\n내용을 입력하세요', .50, .348, 34, '#888888', {weight:500}),
+    TX('작고 소중한 내 계정', .563, .559, 29, '#111111', {anchor:'l', box:'#ffffff', weight:500}),
+    TX('직장인의 크리에이터 부업 후기', .068, .675, 37, '#ffffff', {anchor:'l', weight:500}),
+    TX('인스타 리빙 계정\n8개월만에 4만 팔로워라니', .068, .786, 76, '#ffffff', {anchor:'l', align:'left'})]},
+  {name:'테두리 글자', bg:'#ac8c6e', shade:false, els:[
+    TX('인스타유저99%', .5, .20, 136, 'rgba(255,255,255,0)', {stroke:'#ffffff', weight:800, italic:true}),
+    TX('모르는인스타', .375, .296, 80, '#ffffff', {box:'#f5a482', weight:800}),
+    TX('미친기능', .63, .386, 120, '#f08f78', {stroke:'#ffffff', weight:800}),
+    TX('뭘 올려야할 지 모를 때', .5, .78, 66, '#ffffff', {stroke:'#111111', font:'Jua', weight:400})]},
+  {name:'금액 라벨', bg:'#555040', shade:true, els:[
+    TX('+90,000원', .169, .185, 40, '#12a150', {box:'#ffffff'}),
+    TX('+20,000원', .832, .446, 40, '#12a150', {box:'#ffffff'}),
+    TX('릴스만 올리면 끝나는', .5, .76, 82, '#ffffff'),
+    TX('네이버 클립 자동화 세팅법', .5, .844, 82, '#8cc4ee'),
+    TX('릴스 올릴 때마다 네이버 포인트가 쌓임ㄷㄷ', .5, .924, 37, '#ffffff', {weight:400})]},
+  {name:'청록 세 줄 제목', bg:'#313742', shade:false, els:[
+    TX('캡컷편집팁', .5, .225, 44, '#35e6e0', {box:'#000000', font:'Do Hyeon', weight:400}),
+    TX('자주쓰는\n캡컷 효과음\n모음집', .5, .404, 92, '#3ee7e2', {font:'Do Hyeon', weight:400, stroke:'#0d3340'})]},
+  {name:'명조 큰 제목', bg:'#bdb7a7', shade:false, els:[
+    TX('무료 자료 공유', .5, .168, 58, '#7cc7a0', {font:'Gowun Batang', stroke:'#4f7f68'}),
+    TX('릴스 자막 뭐 쓸지 고민될 때', .5, .263, 40, '#111111', {box:'#f8dcd8'}),
+    TX('밤티 릴스 탈출하는', .49, .708, 112, '#f3efb0', {font:'Gowun Batang', stroke:'#4a4633'}),
+    TX('자막 조합 10개', .33, .846, 60, '#62c79a', {font:'Gowun Batang', stroke:'#3d6b55'})]},
+  {name:'분홍 · 가운데 사진', bg:'#fbeef1', shade:false, els:[
+    RC(.5, .5, 1, .332, '#33413f', 0),
+    TX('에딧 필수 느좋 볼록렌즈', .5, .224, 58, '#3a3a3c', {weight:500}),
+    TX('뮤비에서 자주 쓰는 효과', .5, .29, 104, '#1b1b1b', {weight:800})]},
+  {name:'손글씨 두 줄', bg:'#6b7f86', shade:false, els:[
+    TX('✿', .137, .385, 70, '#e6eeff'),
+    TX('감 성 자 막 폰 트', .51, .448, 114, '#ffffff', {font:'Gaegu'}),
+    TX('4 개 공 유', .51, .543, 114, '#ffffff', {font:'Gaegu'}),
+    TX('✽', .86, .425, 34, '#e6eeff')]},
+  {name:'From Blue to Gold', bg:'#01378c', shade:false, els:[
+    TX('L I G H T R O O M   /   M A S K I N G', .5, .112, 26, '#ffffff'),
+    TX('From Blue', .5, .176, 116, '#ffffff', {font:'Gowun Batang'}),
+    TX('to Gold', .503, .242, 116, '#d8bb70', {font:'Gowun Batang', italic:true})]},
+  {name:'사진만', bg:'#4a82a6', shade:true, els:[]},
+  {name:'쇼핑리스트', bg:'#6f6962', shade:false, els:[
+    TX('LOFT', .37, .185, 44, '#111111', {box:'#ffd500', weight:800}),
+    TX('SABON', .62, .20, 62, '#ffffff', {font:'Gowun Batang'}),
+    TX('LUSH', .215, .245, 80, '#ffffff', {weight:800}),
+    TX('★', .165, .345, 50, '#fff3b0'), TX('★', .77, .34, 44, '#a6ecf2'), TX('★', .23, .41, 30, '#a6ecf2'), TX('★', .85, .40, 30, '#fff3b0'),
+    TX('★', .175, .475, 30, '#fff3b0'), TX('★', .77, .455, 44, '#fff3b0'), TX('★', .27, .525, 34, '#a6ecf2'),
+    TX('엔저 일본 여행 전 필수 영상', .5, .354, 26, '#222222', {box:'#ffffff', weight:500}),
+    TX('[ 도쿄여행 쇼핑리스트 ]', .5, .412, 58, '#ffffff', {font:'Gowun Dodum', weight:400}),
+    TX('2편', .5, .47, 44, '#ffffff', {font:'Gowun Dodum', weight:400}),
+    TX('로프트, 무인양품, 돈키호테, 스위스유스트', .5, .512, 28, '#222222', {box:'#fff1cf', weight:500}),
+    TX('Just', .19, .705, 100, '#2a5bd0', {font:'Gowun Batang', italic:true, stroke:'#ffffff'}),
+    TX('MUJI', .77, .76, 88, '#ffffff', {weight:800}),
+    TX('Dove', .44, .83, 88, '#2c4fa8', {font:'Gowun Batang', italic:true})]},
+  {name:'워치 화면', bg:'#020202', shade:false, els:[
+    RC(.165, .053, .25, .044, '#1c1c1e', 30),
+    TX('Intro Sequence', .165, .053, 20, '#f2f2f2', {weight:500}),
+    RC(.797, .44, .03, .075, '#8f8a7e', 8), RC(.51, .498, .56, .468, '#8f8a7e', 160), RC(.501, .498, .47, .415, '#111111', 135),
+    RC(.501, .498, .446, .40, '#c9d3a6', 126), RC(.5, .45, .34, .23, '#a9b787', 6),
+    TX('A young sighthound!', .5, .62, 26, '#2a2f1c', {weight:500}),
+    TX('▼', .5, .655, 18, '#2a2f1c')]}
 ];
-function applyTpl(i){
-  var t = TPL[i], p = page(), hh = H(); if (!t) return;
-  p.bg.color = t.bg; p.bg.img = null; p.shade = !!t.shade; S.sel = null;
-  p.els = t.els.map(function(d){
+var THUMB = {}, BLANK = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
+function tplEls(t, hh){
+  return t.els.map(function(d){
     var e = JSON.parse(JSON.stringify(d)); e.id = uid(); e.x = d.xf * W; e.y = d.yf * hh; delete e.xf; delete e.yf;
     if (d.type === 'rect'){ e.w = d.wf * W; e.h = d.hf * 1350; delete e.wf; delete e.hf; }
     return e;
   });
+}
+function tplThumb(i){
+  if (THUMB[i]) return Promise.resolve(THUMB[i]);
+  var t = TPL[i];
+  return pageToCanvas({bg:{color:t.bg,img:null},shade:!!t.shade,els:tplEls(t, 1350)}, 1350).then(function(c){
+    var s = document.createElement('canvas'); s.width = 240; s.height = 300; s.getContext('2d').drawImage(c, 0, 0, 240, 300);
+    return (THUMB[i] = s.toDataURL('image/jpeg', 0.86));
+  });
+}
+function applyTpl(i){
+  var t = TPL[i], p = page(); if (!t) return;
+  p.bg.color = t.bg; p.bg.img = null; p.shade = !!t.shade; S.sel = null;
+  p.els = tplEls(t, H());
   commit(); renderAll();
 }
 function setRatio(r){
@@ -439,8 +536,8 @@ stage.addEventListener('pointerup', endDrag); stage.addEventListener('pointercan
 stage.addEventListener('dblclick', function(ev){ var n = ev.target.closest('.el.text'); if (n && !editing){ S.sel = n.dataset.id; startEdit(n.dataset.id); } });
 
 /* ---------- 이미지로 저장 ---------- */
-function pageToCanvas(p){
-  var c = document.createElement('canvas'); c.width = W; c.height = H(); var x = c.getContext('2d');
+function pageToCanvas(p, hh){
+  var c = document.createElement('canvas'); c.width = W; c.height = hh || H(); var x = c.getContext('2d');
   x.fillStyle = p.bg.color; x.fillRect(0, 0, W, c.height);
   function rr(l, t, w, h, r){ x.beginPath(); if (x.roundRect) x.roundRect(l, t, w, h, r); else x.rect(l, t, w, h); x.fill(); }
   var chain = Promise.resolve();
@@ -450,7 +547,7 @@ function pageToCanvas(p){
     chain = chain.then(function(){
       if (e.type === 'img') return loadImg(e.src).then(function(im){ x.drawImage(im, e.x - e.w / 2, e.y - e.h / 2, e.w, e.h); });
       if (e.type === 'rect'){ x.fillStyle = e.fill; rr(e.x - e.w / 2, e.y - e.h / 2, e.w, e.h, e.radius || 0); return; }
-      var f = e.weight + ' ' + e.size + 'px ' + fontCss(e.font);
+      var f = (e.italic ? 'italic ' : '') + e.weight + ' ' + e.size + 'px ' + fontCss(e.font);
       var ready = document.fonts && document.fonts.load ? document.fonts.load(f, e.text).catch(function(){}) : Promise.resolve();
       return ready.then(function(){
         x.font = f; x.textBaseline = 'middle'; x.textAlign = 'left';
@@ -458,7 +555,8 @@ function pageToCanvas(p){
         var px = e.box ? e.size * 0.5 : 0, py = e.box ? e.size * 0.18 : 0, L = e.anchor === 'l' ? e.x : e.x - (bw + 2 * px) / 2, T = e.y - (bh + 2 * py) / 2;
         if (e.box){ x.fillStyle = e.box; rr(L, T, bw + 2 * px, bh + 2 * py, e.size * 0.12); }
         x.fillStyle = e.color;
-        lines.forEach(function(l, i){ var lx = L + px + (e.align === 'center' ? (bw - ws[i]) / 2 : e.align === 'right' ? bw - ws[i] : 0); x.fillText(l, lx, T + py + lh * (i + 0.5)); });
+        if (e.stroke){ x.lineJoin = 'round'; x.lineWidth = e.size * 0.08; x.strokeStyle = e.stroke; }
+        lines.forEach(function(l, i){ var lx = L + px + (e.align === 'center' ? (bw - ws[i]) / 2 : e.align === 'right' ? bw - ws[i] : 0), ly = T + py + lh * (i + 0.5); if (e.stroke) x.strokeText(l, lx, ly); x.fillText(l, lx, ly); });
       });
     });
   });
@@ -533,6 +631,7 @@ init(false);
 window.__editor = {S:function(){ return S; }, addText:addText, addSticker:addSticker, addPage:addPage, undo:undo, redo:redo, applyTpl:applyTpl, setRatio:setRatio, pageToCanvas:pageToCanvas, reorder:reorder};
 
 var mt = location.search.match(/[?&]tpl=(\d+)/); if (mt){ init(true); applyTpl(+mt[1]); }
+var mb = location.search.match(/[?&]tab=(\w+)/), tb = mb && $('tabs').querySelector('[data-t="' + mb[1] + '"]'); if (tb) tb.click();
 
 if (/[?&]selftest/.test(location.search)) (function(){
   var out = [];
