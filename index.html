@@ -670,7 +670,8 @@ window.__editor = {S:function(){ return S; }, addText:addText, addSticker:addSti
 
 var mt = location.search.match(/[?&]tpl=(\d+)/); if (mt){ init(true); applyTpl(+mt[1]); }
 var mr = location.search.match(/[?&]render=(\d+)/), tr = mr && TPL[+mr[1]];
-if (tr) pageToCanvas({bg:{color:tr.bg,img:null},shade:!!tr.shade,els:tplEls(tr, 1350)}, 1350).then(function(c){ document.body.innerHTML = ''; document.body.style.cssText = 'margin:0;display:block;background:#fff'; c.style.display = 'block'; document.body.appendChild(c); document.documentElement.dataset.render = '1'; });
+var rh = Math.min(2400, Math.max(600, +((location.search.match(/[?&]h=(\d+)/) || [])[1] || 1350)));
+if (tr) pageToCanvas({bg:{color:tr.bg,img:null},shade:!!tr.shade,els:tplEls(tr, rh)}, rh).then(function(c){ document.body.innerHTML = ''; document.body.style.cssText = 'margin:0;display:block;background:#fff'; c.style.display = 'block'; document.body.appendChild(c); document.documentElement.dataset.render = '1'; });
 var mrf = location.search.match(/[?&]ref=(\d+)/); if (mrf) openRef(TPL_VIDEO + (+mrf[1]));
 var mb = location.search.match(/[?&]tab=(\w+)/), tb = mb && $('tabs').querySelector('[data-t="' + mb[1] + '"]'); if (tb) tb.click();
 
