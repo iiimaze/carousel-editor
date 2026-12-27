@@ -147,6 +147,11 @@ input[type=file]{display:none}
 .hv-top select{height:30px;border:1px solid var(--line);border-radius:8px;background:#fff;font-size:13px;color:var(--soft);padding:0 6px}
 .hv-body{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:16px 16px calc(96px + env(safe-area-inset-bottom));display:grid;gap:28px;align-content:start}
 .hsec{display:grid;gap:11px;min-width:0}
+#homeView > .hv-top{border-bottom:0}
+.hv-tabs{flex:none;display:flex;gap:22px;padding:0 16px;border-bottom:1px solid #eee;background:#fff}
+.hv-tabs button{height:42px;font-size:15px;font-weight:600;color:var(--mute);border-bottom:2px solid transparent;margin-bottom:-1px}
+.hv-tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--ink)}
+#homeView[data-tab="thumb"] .hsec[data-t="reels"],#homeView[data-tab="reels"] .hsec[data-t="thumb"],#homeView[data-tab="reels"] > #fab{display:none}
 .hsec > h2{margin:0;font-size:15.5px;font-weight:700;color:var(--ink);display:flex;align-items:baseline;gap:8px}
 .hsec > h2 small{font-size:12px;font-weight:400;color:var(--mute)}
 .pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:16px 12px}
@@ -254,11 +259,12 @@ a.popcard{text-decoration:none}
 </svg>
 
 <div id="app" data-view="home">
-  <div class="view" id="homeView">
+  <div class="view" id="homeView" data-tab="thumb">
     <div class="hv-top">
       <span class="logo">edidit</span><span class="sp"></span>
       <button type="button" class="ibtn" id="hvMore" aria-label="백업"><svg class="i"><use href="#i-more"/></svg></button>
     </div>
+    <div class="hv-tabs" id="hvTabs" role="tablist" aria-label="홈 화면 나누기"><button type="button" role="tab" data-tab="thumb" aria-selected="true">썸네일 편집</button><button type="button" role="tab" data-tab="reels" aria-selected="false">릴스</button></div>
     <div class="hv-body" id="hvBody"></div>
     <button type="button" id="fab" aria-label="새로 만들기"><svg class="i"><use href="#i-plus"/></svg></button>
     <div class="pop" id="backupPop" hidden style="right:8px;top:calc(46px + env(safe-area-inset-top))">
@@ -792,6 +798,13 @@ function openProject(id){
   });
 }
 function viewOf(){ var v = (location.hash || '').slice(1); return v === 'edit' || v === 'popular' ? v : 'home'; }
+/* 홈 화면은 탭 두 개: 썸네일 편집(기본) / 릴스(#reels) */
+function homeTab(){ return location.hash === '#reels' ? 'reels' : 'thumb'; }
+function applyTab(t){
+  t = t || homeTab(); if ($('homeView').dataset.tab !== t) $('hvBody').scrollTop = 0;
+  $('homeView').dataset.tab = t;
+  [].forEach.call($('hvTabs').children, function(b){ b.setAttribute('aria-selected', b.dataset.tab === t ? 'true' : 'false'); });
+}
 function setView(v){
   var prev = VIEW; VIEW = v; $('app').dataset.view = v;
   if (prev === 'edit' && v !== 'edit'){ stopEdit(); pop(null); closeRef(); }
@@ -810,6 +823,7 @@ function route(){
     return;
   }
   if (v !== VIEW) setView(v);
+  if (v === 'home') applyTab();
 }
 /* 이름을 바꾸기 전에 만든 저장소에 작업이 있으면 한 번 옮겨 오고 예전 것은 지운다. 예전 이름은 글자로 남기지 않으려고 풀어서 쓴다. */
 var OLDKEY = atob('bmV3ZGl0');
@@ -873,17 +887,17 @@ function fillThumbs(root){
 function renderHome(){
   return Store.list().then(function(list){
     list.forEach(function(m){ META[m.id] = m; });
-    var h = '<section class="hsec"><h2>내 작업' + (list.length ? '<small>' + list.length + '개</small>' : '') + '</h2>';
+    var h = '<section class="hsec" data-t="thumb"><h2>내 작업' + (list.length ? '<small>' + list.length + '개</small>' : '') + '</h2>';
     if (!list.length) h += '<p class="empty">아직 작업이 없어요.<br>아래 + 를 눌러 첫 캐러셀을 만들어 보세요.</p>';
     else h += '<div class="pgrid">' + list.map(function(m){
       var th = thumbSrc(m.thumb), nm = m.title || '새 캐러셀';
       return '<div class="pcard"><button type="button" class="open" data-open="' + esc(m.id) + '">' + (th ? '<img class="pth" src="' + esc(th) + '" alt="">' : '<span class="pth"></span>') + '<b>' + esc(nm) + '</b><span class="pm">' + (+m.count || 1) + '장 · ' + esc(m.ratio || '4:5') + ' · ' + when(m.updated) + '</span></button><button type="button" class="pmore" data-more="' + esc(m.id) + '" aria-label="' + esc(nm) + ' 더 보기">' + icon('more') + '</button></div>';
     }).join('') + '</div>';
     h += '</section>';
-    h += '<section class="hsec" id="hvPop" hidden><h2>오늘의 인기</h2><button type="button" class="popcard" data-go="popular"><span class="pc-top"><i id="hvPopDate"></i><span id="hvPopCnt"></span></span><b id="hvPopLine"></b><span class="pc-go">분석 보기 ›</span></button></section>';
-    h += '<section class="hsec"><h2>릴스 기획<small>인기글 조사와 편집 구성</small></h2><a class="popcard" href="plan/okinawa-mart/"><span class="pc-top"><i>오키나와 마트 릴스</i><span>인기글 19개 · 8컷 12.57초</span></span><b>일본·오키나와 마트 인스타 인기글과, 그걸 보고 짠 릴스 컷 구성·화면 글자 시안</b><span class="pc-go">인기글 보기 · 편집 구성 ›</span></a></section>';
-    h += '<section class="hsec"><h2>템플릿<small>누르면 그 틀로 새 작업을 시작해요</small></h2><div class="hrow">' + TPL.map(function(t, i){ return '<button type="button" class="tplb" data-newtpl="' + i + '">' + tplImg(t, i) + esc(t.name) + '</button>'; }).join('') + '</div></section>';
-    if (REFS.length) h += '<section class="hsec"><h2>레퍼런스<small>링크로 추가한 게시물 ' + REFS.length + '개</small></h2><div class="rlist">' + TPL.map(function(t, i){
+    h += '<section class="hsec" data-t="reels" id="hvPop" hidden><h2>오늘의 인기</h2><button type="button" class="popcard" data-go="popular"><span class="pc-top"><i id="hvPopDate"></i><span id="hvPopCnt"></span></span><b id="hvPopLine"></b><span class="pc-go">분석 보기 ›</span></button></section>';
+    h += '<section class="hsec" data-t="reels"><h2>릴스 기획<small>인기글 조사 · 컷 분석 · 편집 구성</small></h2><a class="popcard" href="plan/okinawa-mart/"><span class="pc-top"><i>오키나와 마트 릴스</i><span>인기글 19개 · 릴스 18개 컷 분석</span></span><b>일본·오키나와 마트 인스타 인기글과, 그걸 보고 짠 릴스 컷 구성·화면 글자 시안</b><span class="pc-go">인기글 보기 · 컷 분석 · 편집 구성 ›</span></a></section>';
+    h += '<section class="hsec" data-t="thumb"><h2>템플릿<small>누르면 그 틀로 새 작업을 시작해요</small></h2><div class="hrow">' + TPL.map(function(t, i){ return '<button type="button" class="tplb" data-newtpl="' + i + '">' + tplImg(t, i) + esc(t.name) + '</button>'; }).join('') + '</div></section>';
+    if (REFS.length) h += '<section class="hsec" data-t="thumb"><h2>레퍼런스<small>링크로 추가한 게시물 ' + REFS.length + '개</small></h2><div class="rlist">' + TPL.map(function(t, i){
       return t.ref ? '<button type="button" class="ritem" data-ref="' + i + '"><img data-th="' + i + '" src="' + (THUMB[i] || BLANK) + '" style="background:' + esc(t.bg) + '" alt=""><span><b>' + esc(t.ref.title || t.name) + '</b><span>' + esc(REF_CATS[t.ref.category] || '기타') + ' · 틀: ' + esc(t.name) + '</span></span></button>' : '';
     }).join('') + '</div></section>';
     $('hvBody').innerHTML = h; fillThumbs($('hvBody')); homePopular();
@@ -1118,8 +1132,12 @@ addEventListener('keydown', function(ev){
 });
 
 /* 홈 · 인기 분석 · 새로 만들기 */
-$('pvBack').addEventListener('click', function(){ go('home'); });
+$('pvBack').addEventListener('click', function(){ location.hash = '#reels'; applyTab('reels'); if (VIEW !== 'home') setView('home'); });
 $('fab').addEventListener('click', openNew);
+$('hvTabs').addEventListener('click', function(ev){
+  var b = ev.target.closest('button'); if (!b) return; var t = b.dataset.tab;
+  applyTab(t); if (homeTab() !== t) location.hash = t === 'reels' ? '#reels' : '#home';
+});
 $('hvMore').addEventListener('click', function(ev){ ev.stopPropagation(); pop('backupPop'); });
 $('backupPop').addEventListener('click', function(ev){ var b = ev.target.closest('button'); if (!b) return; pop(null); if (b.dataset.b === 'export') backupExport().catch(function(){ alert('백업을 저장하지 못했어요.'); }); else $('fileBackup').click(); });
 $('fileBackup').addEventListener('change', function(){ var f = this.files[0]; this.value = ''; if (!f) return; backupImport(f).then(function(n){ alert('작업 ' + n + '개를 불러왔어요.'); return renderHome(); }, function(err){ alert('불러오지 못했어요: ' + err.message); }); });
@@ -1200,6 +1218,9 @@ if (/[?&]selftest/.test(location.search)) (function(){
       return saveNow(true).then(function(){ setView('home'); return renderHome(); }).then(function(){
         var m = META[pid]; out.push('proj' + (m ? m.count + '장' + m.ratio + (thumbSrc(m.thumb) ? 'thumb' : 'nothumb') : 'missing'));
         out.push('home' + $('hvBody').querySelectorAll('.pcard').length + 't' + $('hvBody').querySelectorAll('.hrow .tplb').length + 'r' + $('hvBody').querySelectorAll('.ritem').length + getComputedStyle($('homeView')).display + '/' + getComputedStyle($('work')).display);
+        var disp = function(q){ var e = $('homeView').querySelector(q); return e ? getComputedStyle(e).display : 'x'; };
+        var tabNow = function(){ return disp('.hsec[data-t="thumb"]') + '/' + disp('.hsec[data-t="reels"]:not([hidden])') + '/' + disp('#fab'); };
+        applyTab('thumb'); var ta = tabNow(); applyTab('reels'); out.push('tabs' + $('hvTabs').children.length + ta + '>' + tabNow()); applyTab('thumb');
         PID = null; init(); return openProject(pid);
       }).then(function(){
         out.push('open' + S.ratio + 'els' + page().els.length + VIEW + getComputedStyle($('work')).display); var id = PID; PID = null; clearTimeout(saveT); clearTimeout(thumbT);
