@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<title>carousel-editor</title>
+<title>edidit</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.min.css">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Do+Hyeon&family=Gaegu:wght@400;700&family=Gowun+Batang:wght@400;700&family=Gowun+Dodum&family=Jua&family=Nanum+Pen+Script&family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
@@ -171,6 +171,7 @@ input[type=file]{display:none}
 .popcard .pc-top i{font-style:normal;font-weight:700;color:#ff8fb5}
 .popcard b{font-size:14.5px;font-weight:600;line-height:1.5;word-break:keep-all}
 .popcard .pc-go{font-size:12.5px;font-weight:600;color:#ff8fb5}
+a.popcard{text-decoration:none}
 #fab{position:absolute;right:18px;bottom:calc(20px + env(safe-area-inset-bottom));width:56px;height:56px;border-radius:50%;background:#111;color:#fff;display:grid;place-items:center;box-shadow:0 6px 18px rgba(0,0,0,.28);z-index:5}
 #fab svg{width:26px;height:26px;stroke-width:2}
 .chipr{display:flex;flex-wrap:wrap;gap:6px}
@@ -255,7 +256,7 @@ input[type=file]{display:none}
 <div id="app" data-view="home">
   <div class="view" id="homeView">
     <div class="hv-top">
-      <span class="logo">carousel-editor</span><span class="sp"></span>
+      <span class="logo">edidit</span><span class="sp"></span>
       <button type="button" class="ibtn" id="hvMore" aria-label="백업"><svg class="i"><use href="#i-more"/></svg></button>
     </div>
     <div class="hv-body" id="hvBody"></div>
@@ -880,6 +881,7 @@ function renderHome(){
     }).join('') + '</div>';
     h += '</section>';
     h += '<section class="hsec" id="hvPop" hidden><h2>오늘의 인기</h2><button type="button" class="popcard" data-go="popular"><span class="pc-top"><i id="hvPopDate"></i><span id="hvPopCnt"></span></span><b id="hvPopLine"></b><span class="pc-go">분석 보기 ›</span></button></section>';
+    h += '<section class="hsec"><h2>릴스 기획<small>인기글 조사와 편집 구성</small></h2><a class="popcard" href="plan/okinawa-mart/"><span class="pc-top"><i>오키나와 마트 릴스</i><span>인기글 19개 · 8컷 12.57초</span></span><b>일본·오키나와 마트 인스타 인기글과, 그걸 보고 짠 릴스 컷 구성·화면 글자 시안</b><span class="pc-go">인기글 보기 · 편집 구성 ›</span></a></section>';
     h += '<section class="hsec"><h2>템플릿<small>누르면 그 틀로 새 작업을 시작해요</small></h2><div class="hrow">' + TPL.map(function(t, i){ return '<button type="button" class="tplb" data-newtpl="' + i + '">' + tplImg(t, i) + esc(t.name) + '</button>'; }).join('') + '</div></section>';
     if (REFS.length) h += '<section class="hsec"><h2>레퍼런스<small>링크로 추가한 게시물 ' + REFS.length + '개</small></h2><div class="rlist">' + TPL.map(function(t, i){
       return t.ref ? '<button type="button" class="ritem" data-ref="' + i + '"><img data-th="' + i + '" src="' + (THUMB[i] || BLANK) + '" style="background:' + esc(t.bg) + '" alt=""><span><b>' + esc(t.ref.title || t.name) + '</b><span>' + esc(REF_CATS[t.ref.category] || '기타') + ' · 틀: ' + esc(t.name) + '</span></span></button>' : '';
